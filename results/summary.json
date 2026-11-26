@@ -1,0 +1,652 @@
+{
+  "plant": "23rd-order Grid-Connected LCL Inverter + Cable Ladder + PWM Delay + Sensor Filter",
+  "original_order": 23,
+  "reduced_order": 5,
+  "dc_gain": 1.0309278350515465,
+  "order_selection": {
+    "epsilon": 0.025,
+    "selected_order": 5,
+    "bt_hinf_upper_bound": 0.020950825603869218,
+    "universal_order_r_lower_bound": 0.008491386475908276,
+    "previous_order_bt_upper_bound": 0.12207455862728832,
+    "smallest_order_meeting_bt_bound": 5,
+    "hankel_singular_values": [
+      0.5372875285444156,
+      0.44528104094195736,
+      0.43360073427590945,
+      0.053667634008169915,
+      0.050561866511709554,
+      0.008491386475908276,
+      0.0015010915923665076,
+      0.00022508955891882007,
+      0.0002101958381254284,
+      3.692283948701006e-05,
+      5.5694849968167125e-06,
+      2.5452116417360716e-06,
+      1.9638820929363083e-06,
+      4.30119226516001e-07,
+      9.538346415564763e-08,
+      9.300828593976271e-08,
+      1.825285024090517e-08,
+      5.653859631218891e-09,
+      4.966888613988006e-09,
+      2.6827135661346395e-10,
+      2.539731299580047e-10,
+      6.567704055127369e-12,
+      5.009787950095567e-12
+    ],
+    "bound_certifies": "standard Balanced Truncation ROM only; BT-RNN validated independently"
+  },
+  "comparison_method_errors": {},
+  "bt_rnn_training": {
+    "val_mse_zero": 0.002926762491897398,
+    "val_mse_adam": 3.869607068140322e-05,
+    "val_mse_ls": 3.8739796223768846e-05,
+    "test_input_metrics": {
+      "Adam_test_normalized_RMSE": 0.006284715460288238,
+      "Adam_test_relative_RMSE": 0.03816291423634145,
+      "LS_test_normalized_RMSE": 0.006290421919150266,
+      "LS_test_relative_RMSE": 0.03819756578127151
+    },
+    "recurrence_equivalence_err": 0.0,
+    "checkpoint": "C:\\Users\\shikh\\OneDrive\\Desktop\\bt_rnn_code\\bt_rnn_code\\results\\trained_bt_rnn_order_5.pt"
+  },
+  "open_loop_fidelity": {
+    "Proposed BT-RNN": {
+      "method": "Proposed BT-RNN",
+      "stable": true,
+      "ISE": 2.8898406020083767e-06,
+      "RISE_step_error_over_impulse_energy": 1.2368888025558288e-08,
+      "IAE": 0.0002470143230244516,
+      "ITAE": 2.7111454702920868e-06,
+      "step_RMSE": 0.008499234546045023,
+      "hinf_err": 0.08579283599026424,
+      "hinf_err_pct": 8.730503052643774,
+      "ctrl_band_err": 0.021765309976962605,
+      "ctrl_band_err_pct": 2.2148947869863362,
+      "ctrl_band_phase_err_deg": 6.558976852154305,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 0.22104187676800668,
+      "dc_gain": 1.0309278350515465,
+      "dc_err_pct": 0.0
+    },
+    "Balanced Truncation (BT)": {
+      "method": "Balanced Truncation (BT)",
+      "stable": true,
+      "ISE": 3.8356773089697035e-06,
+      "RISE_step_error_over_impulse_energy": 1.6417190312797566e-08,
+      "IAE": 0.0003501465555878519,
+      "ITAE": 8.740452471422656e-06,
+      "step_RMSE": 0.00979244475056536,
+      "hinf_err": 0.016614701751656843,
+      "hinf_err_pct": 1.6907554423083382,
+      "ctrl_band_err": 0.014345175175064222,
+      "ctrl_band_err_pct": 1.459802490627774,
+      "ctrl_band_phase_err_deg": 11.185537606892032,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 0.059472959945262936,
+      "dc_gain": 1.0450029087645158,
+      "dc_err_pct": 1.3652821501580261
+    },
+    "Gain-corrected BT": {
+      "method": "Gain-corrected BT",
+      "stable": true,
+      "ISE": 2.535579225459771e-06,
+      "RISE_step_error_over_impulse_energy": 1.0852603945645862e-08,
+      "IAE": 0.00023340867425826443,
+      "ITAE": 2.6011537000843263e-06,
+      "step_RMSE": 0.007961253690169288,
+      "hinf_err": 0.025195174834975485,
+      "hinf_err_pct": 2.563926792600828,
+      "ctrl_band_err": 0.021279311348766306,
+      "ctrl_band_err_pct": 2.1654382973147515,
+      "ctrl_band_phase_err_deg": 10.596987870774825,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 0.11930284167866315,
+      "dc_gain": 1.0309278350515465,
+      "dc_err_pct": 0.0
+    },
+    "Routh approximation": {
+      "method": "Routh approximation",
+      "stable": true,
+      "ISE": 1.2989034541671135e-06,
+      "RISE_step_error_over_impulse_energy": 5.559473200507458e-09,
+      "IAE": 0.0001065180541575851,
+      "ITAE": 5.956696214230926e-07,
+      "step_RMSE": 0.005698116164680932,
+      "hinf_err": 0.8507456459446217,
+      "hinf_err_pct": 86.57409879521622,
+      "ctrl_band_err": 0.0032814036485057044,
+      "ctrl_band_err_pct": 0.33392420520387595,
+      "ctrl_band_phase_err_deg": 1.9013294016314972,
+      "resonance_freq_err_pct": 47.98078117571232,
+      "resonance_mag_err_db": 17.128377548270834,
+      "dc_gain": 1.0309278350498603,
+      "dc_err_pct": 1.6356205279066669e-10
+    },
+    "Routh stability method": {
+      "method": "Routh stability method",
+      "stable": true,
+      "ISE": 4.069763549132024e-06,
+      "RISE_step_error_over_impulse_energy": 1.741910941203074e-08,
+      "IAE": 0.0001621015534196938,
+      "ITAE": 8.962615470255613e-07,
+      "step_RMSE": 0.010086197119887105,
+      "hinf_err": 1.139146134865766,
+      "hinf_err_pct": 115.92248575372331,
+      "ctrl_band_err": 0.04754693870629578,
+      "ctrl_band_err_pct": 4.838500659498985,
+      "ctrl_band_phase_err_deg": 51.238809602693905,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 0.20454756537838067,
+      "dc_gain": 1.0309278350498603,
+      "dc_err_pct": 1.6356205279066669e-10
+    },
+    "Stability equation method": {
+      "method": "Stability equation method",
+      "stable": true,
+      "ISE": 2.5282756675732277e-07,
+      "RISE_step_error_over_impulse_energy": 1.0821343782153088e-09,
+      "IAE": 4.204817940628884e-05,
+      "ITAE": 1.957991577679952e-07,
+      "step_RMSE": 0.002513940973754695,
+      "hinf_err": 0.3446060488839047,
+      "hinf_err_pct": 35.06801153049484,
+      "ctrl_band_err": 0.010477429948045259,
+      "ctrl_band_err_pct": 1.066210635065739,
+      "ctrl_band_phase_err_deg": 1.8492898276756058,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 4.523513150112459,
+      "dc_gain": 1.0309278350498605,
+      "dc_err_pct": 1.6354051446398896e-10
+    }
+  },
+  "realworld_stress_tests": {
+    "Swept Chirp (20 Hz - 4 kHz)": {
+      "Proposed BT-RNN": {
+        "normalized_RMSE": 0.011461832385580446,
+        "relative_RMSE": 0.04864723080497227,
+        "R2": 0.9973961809929837
+      },
+      "Balanced Truncation (BT)": {
+        "normalized_RMSE": 0.010011104515048788,
+        "relative_RMSE": 0.04248993490508239,
+        "R2": 0.9980136001336789
+      },
+      "Gain-corrected BT": {
+        "normalized_RMSE": 0.011590108829007607,
+        "relative_RMSE": 0.049191672002532674,
+        "R2": 0.997337572966148
+      },
+      "Routh approximation": {
+        "normalized_RMSE": 0.06406298153367541,
+        "relative_RMSE": 0.2719012583576147,
+        "R2": 0.9186576002325779
+      },
+      "Routh stability method": {
+        "normalized_RMSE": 0.0784705871366998,
+        "relative_RMSE": 0.3330511767597625,
+        "R2": 0.8779559838297071
+      },
+      "Stability equation method": {
+        "normalized_RMSE": 0.02761363468732694,
+        "relative_RMSE": 0.11720000910923752,
+        "R2": 0.9848870294276962
+      }
+    },
+    "Grid Harmonics (50 Hz + 5/7/11/13th)": {
+      "Proposed BT-RNN": {
+        "normalized_RMSE": 0.010206300639820113,
+        "relative_RMSE": 0.03726761954113681,
+        "R2": 0.998567888622877
+      },
+      "Balanced Truncation (BT)": {
+        "normalized_RMSE": 0.007097278020532723,
+        "relative_RMSE": 0.025915232794038873,
+        "R2": 0.9993074937180896
+      },
+      "Gain-corrected BT": {
+        "normalized_RMSE": 0.010149857650863674,
+        "relative_RMSE": 0.03706152176757267,
+        "R2": 0.9985836845784775
+      },
+      "Routh approximation": {
+        "normalized_RMSE": 0.0008329960402205232,
+        "relative_RMSE": 0.0030416289507575298,
+        "R2": 0.9999904604924738
+      },
+      "Routh stability method": {
+        "normalized_RMSE": 0.013082931319031819,
+        "relative_RMSE": 0.04777144276724877,
+        "R2": 0.9976468467909342
+      },
+      "Stability equation method": {
+        "normalized_RMSE": 0.0006902259845484444,
+        "relative_RMSE": 0.0025203137059473663,
+        "R2": 0.9999934502806545
+      }
+    },
+    "Multi-Step Power Dispatch": {
+      "Proposed BT-RNN": {
+        "normalized_RMSE": 0.013925491385668648,
+        "relative_RMSE": 0.03418456408988336,
+        "R2": 0.9983086332083009
+      },
+      "Balanced Truncation (BT)": {
+        "normalized_RMSE": 0.01045413207209788,
+        "relative_RMSE": 0.02566300448043942,
+        "R2": 0.9990467809647875
+      },
+      "Gain-corrected BT": {
+        "normalized_RMSE": 0.014010355800571448,
+        "relative_RMSE": 0.034392890887828945,
+        "R2": 0.9982879554140746
+      },
+      "Routh approximation": {
+        "normalized_RMSE": 0.019992258223742065,
+        "relative_RMSE": 0.049077380009322574,
+        "R2": 0.9965138951372998
+      },
+      "Routh stability method": {
+        "normalized_RMSE": 0.031004788347222485,
+        "relative_RMSE": 0.07611115076626103,
+        "R2": 0.9916155557091854
+      },
+      "Stability equation method": {
+        "normalized_RMSE": 0.008633446599948214,
+        "relative_RMSE": 0.02119355076519939,
+        "R2": 0.999349892530841
+      }
+    },
+    "Noisy Switching PRBS": {
+      "Proposed BT-RNN": {
+        "normalized_RMSE": 0.013268380083011323,
+        "relative_RMSE": 0.06411880039086681,
+        "R2": 0.9958432214125857
+      },
+      "Balanced Truncation (BT)": {
+        "normalized_RMSE": 0.013877053698485716,
+        "relative_RMSE": 0.06706018598651764,
+        "R2": 0.9954530977010145
+      },
+      "Gain-corrected BT": {
+        "normalized_RMSE": 0.014455472677211888,
+        "relative_RMSE": 0.06985536752391713,
+        "R2": 0.9950661529846522
+      },
+      "Routh approximation": {
+        "normalized_RMSE": 0.13843821407700674,
+        "relative_RMSE": 0.668995925601878,
+        "R2": 0.5474849155371466
+      },
+      "Routh stability method": {
+        "normalized_RMSE": 0.19094764569924388,
+        "relative_RMSE": 0.9227451959544026,
+        "R2": 0.13910596047828716
+      },
+      "Stability equation method": {
+        "normalized_RMSE": 0.06483812266534947,
+        "relative_RMSE": 0.3133270692344043,
+        "R2": 0.9007382452880853
+      }
+    }
+  },
+  "reproducibility_5_seeds": [
+    {
+      "seed": 2026,
+      "val_mse": 3.869607068140322e-05,
+      "test_rel_RMSE": 0.03816291423634145,
+      "step_ISE": 2.8898406020083767e-06,
+      "hinf_err_pct": 8.730503052643774,
+      "ctrl_band_err_pct": 2.2148947869863362
+    },
+    {
+      "seed": 2126,
+      "val_mse": 4.516062346780609e-05,
+      "test_rel_RMSE": 0.041051470777966566,
+      "step_ISE": 3.0293517951322205e-06,
+      "hinf_err_pct": 8.075008545386469,
+      "ctrl_band_err_pct": 2.2430488255100194
+    },
+    {
+      "seed": 2226,
+      "val_mse": 3.815299751152913e-05,
+      "test_rel_RMSE": 0.041065910278976936,
+      "step_ISE": 2.9032154460817953e-06,
+      "hinf_err_pct": 9.192468628000604,
+      "ctrl_band_err_pct": 2.216891441432448
+    },
+    {
+      "seed": 2326,
+      "val_mse": 4.4700706418821614e-05,
+      "test_rel_RMSE": 0.03947488014362207,
+      "step_ISE": 2.872365613307923e-06,
+      "hinf_err_pct": 8.295208922952977,
+      "ctrl_band_err_pct": 2.2110725752965847
+    },
+    {
+      "seed": 2426,
+      "val_mse": 5.06047914479884e-05,
+      "test_rel_RMSE": 0.043129896619896795,
+      "step_ISE": 2.839430773729832e-06,
+      "hinf_err_pct": 7.551965137913797,
+      "ctrl_band_err_pct": 2.2058213520690004
+    }
+  ],
+  "closed_loop_spec": {
+    "fc_Hz": 250.0,
+    "PM_deg": 60.0,
+    "grid_sag_V": -10.0,
+    "sensor_noise_sigma_A": 0.02
+  },
+  "fom_vs_rom_design": {
+    "fc_Hz": 250.0,
+    "PM_deg": 60.0,
+    "fom": {
+      "mag_at_fc": 0.13267444747456442,
+      "phase_at_fc_deg": -101.59939345482061,
+      "phic_deg": -18.400606545183642,
+      "Kp": 7.151887105061427,
+      "Ki": 3737.2390528425135
+    },
+    "bt_rnn": {
+      "mag_at_fc": 0.12412946864820805,
+      "phase_at_fc_deg": -98.33682766063897,
+      "phic_deg": -21.66317233936101,
+      "Kp": 7.4871023745249,
+      "Ki": 4671.401841417941
+    }
+  },
+  "weak_grid_summary": {
+    "Full-order (oracle)": {
+      "all_stable": true,
+      "min_pm_deg": 49.77042559727116,
+      "max_Ms": 9.41669706286155,
+      "min_gm_dB": 3.6646723370133505
+    },
+    "Proposed BT-RNN": {
+      "all_stable": true,
+      "min_pm_deg": 45.996234022255805,
+      "max_Ms": 9.34338683679066,
+      "min_gm_dB": 3.7573049360099646
+    },
+    "Balanced Truncation (BT)": {
+      "all_stable": true,
+      "min_pm_deg": 43.414689518024744,
+      "max_Ms": 8.196336931575864,
+      "min_gm_dB": 4.254287998839916
+    },
+    "Gain-corrected BT": {
+      "all_stable": true,
+      "min_pm_deg": 43.7615249569935,
+      "max_Ms": 8.574454561429413,
+      "min_gm_dB": 4.099256308361317
+    },
+    "Routh approximation": {
+      "all_stable": true,
+      "min_pm_deg": 49.76638780296702,
+      "max_Ms": 9.415669294463397,
+      "min_gm_dB": 3.6651111058810364
+    },
+    "Routh stability method": {
+      "all_stable": true,
+      "min_pm_deg": 34.766485675825436,
+      "max_Ms": 5.426076614975423,
+      "min_gm_dB": 6.527473023962722
+    },
+    "Stability equation method": {
+      "all_stable": true,
+      "min_pm_deg": 49.908510702418454,
+      "max_Ms": 9.741008901545989,
+      "min_gm_dB": 3.572788170562342
+    }
+  },
+  "closed_loop_table": [
+    {
+      "method": "Full-order (oracle)",
+      "Kp": 7.151887105061427,
+      "Ki": 3737.2390528425135,
+      "closed_loop_stable": true,
+      "achieved_fc_Hz": 250.00008240806397,
+      "achieved_PM_deg": 59.999992666137786,
+      "achieved_GM_dB": 7.399204164115696,
+      "Ms": 2.113227548266868,
+      "Mt": 1.6545377471824114,
+      "overshoot_pct": 19.216920585899857,
+      "settling_ms": 5.410000000000001,
+      "rise_ms": 0.29000000000000004,
+      "IAE_mAs": 0.9276980068777891,
+      "ITAE": 1.2272065746984354e-06,
+      "cl_pred_RMSE": NaN,
+      "sag_peak_dev_A": 1.169057080609755,
+      "sag_recovery_ms": 5.57,
+      "sag_dist_IAE_mAs": 2.678264210343747,
+      "noise_i_rms_A": 0.004078823759792761,
+      "noise_u_rms_V": 0.14825589076576756
+    },
+    {
+      "method": "Proposed BT-RNN",
+      "Kp": 7.4871023745249,
+      "Ki": 4671.401841417941,
+      "closed_loop_stable": true,
+      "achieved_fc_Hz": 266.32203766216446,
+      "achieved_PM_deg": 56.287703896859085,
+      "achieved_GM_dB": 7.059971811984167,
+      "Ms": 2.1578752965702206,
+      "Mt": 1.6853848086540995,
+      "overshoot_pct": 22.423920171238375,
+      "settling_ms": 4.81,
+      "rise_ms": 0.23500000000000001,
+      "IAE_mAs": 0.9094996669084358,
+      "ITAE": 2.7111454702920868e-06,
+      "cl_pred_RMSE": 0.011682924458875869,
+      "sag_peak_dev_A": 1.1355526454593987,
+      "sag_recovery_ms": 4.6450000000000005,
+      "sag_dist_IAE_mAs": 2.1547228661147444,
+      "noise_i_rms_A": 0.004302446571366905,
+      "noise_u_rms_V": 0.1555069258307194,
+      "stable": true,
+      "ISE": 2.8898406020083767e-06,
+      "RISE_step_error_over_impulse_energy": 1.2368888025558288e-08,
+      "IAE": 0.0002470143230244516,
+      "step_RMSE": 0.008499234546045023,
+      "hinf_err": 0.08579283599026424,
+      "hinf_err_pct": 8.730503052643774,
+      "ctrl_band_err": 0.021765309976962605,
+      "ctrl_band_err_pct": 2.2148947869863362,
+      "ctrl_band_phase_err_deg": 6.558976852154305,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 0.22104187676800668,
+      "dc_gain": 1.0309278350515465,
+      "dc_err_pct": 0.0
+    },
+    {
+      "method": "Balanced Truncation (BT)",
+      "Kp": 7.325012994102564,
+      "Ki": 5043.867376825858,
+      "closed_loop_stable": true,
+      "achieved_fc_Hz": 264.1444859544869,
+      "achieved_PM_deg": 54.42209373546147,
+      "achieved_GM_dB": 7.2850158963170415,
+      "Ms": 2.104932233509838,
+      "Mt": 1.6391181006082571,
+      "overshoot_pct": 24.135608140093368,
+      "settling_ms": 4.760000000000001,
+      "rise_ms": 0.24000000000000005,
+      "IAE_mAs": 0.9290592828996412,
+      "ITAE": 8.740452471422656e-06,
+      "cl_pred_RMSE": 0.014146200152587527,
+      "sag_peak_dev_A": 1.1414094437620854,
+      "sag_recovery_ms": 4.08,
+      "sag_dist_IAE_mAs": 2.014227911194372,
+      "noise_i_rms_A": 0.004212917811593777,
+      "noise_u_rms_V": 0.1519772769123442,
+      "stable": true,
+      "ISE": 3.8356773089697035e-06,
+      "RISE_step_error_over_impulse_energy": 1.6417190312797566e-08,
+      "IAE": 0.0003501465555878519,
+      "step_RMSE": 0.00979244475056536,
+      "hinf_err": 0.016614701751656843,
+      "hinf_err_pct": 1.6907554423083382,
+      "ctrl_band_err": 0.014345175175064222,
+      "ctrl_band_err_pct": 1.459802490627774,
+      "ctrl_band_phase_err_deg": 11.185537606892032,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 0.059472959945262936,
+      "dc_gain": 1.0450029087645158,
+      "dc_err_pct": 1.3652821501580261
+    },
+    {
+      "method": "Gain-corrected BT",
+      "Kp": 7.434291408738243,
+      "Ki": 5076.895732673196,
+      "closed_loop_stable": true,
+      "achieved_fc_Hz": 267.5431820407313,
+      "achieved_PM_deg": 54.50472152019334,
+      "achieved_GM_dB": 7.153397764501889,
+      "Ms": 2.129791429089393,
+      "Mt": 1.6594019072294506,
+      "overshoot_pct": 24.143894970839884,
+      "settling_ms": 4.7700000000000005,
+      "rise_ms": 0.23500000000000001,
+      "IAE_mAs": 0.9177426433461697,
+      "ITAE": 2.6011537000843263e-06,
+      "cl_pred_RMSE": 0.014586403777976811,
+      "sag_peak_dev_A": 1.1338949347450857,
+      "sag_recovery_ms": 4.085,
+      "sag_dist_IAE_mAs": 1.998017904812176,
+      "noise_i_rms_A": 0.004278969447268591,
+      "noise_u_rms_V": 0.15434978503524582,
+      "stable": true,
+      "ISE": 2.535579225459771e-06,
+      "RISE_step_error_over_impulse_energy": 1.0852603945645862e-08,
+      "IAE": 0.00023340867425826443,
+      "step_RMSE": 0.007961253690169288,
+      "hinf_err": 0.025195174834975485,
+      "hinf_err_pct": 2.563926792600828,
+      "ctrl_band_err": 0.021279311348766306,
+      "ctrl_band_err_pct": 2.1654382973147515,
+      "ctrl_band_phase_err_deg": 10.596987870774825,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 0.11930284167866315,
+      "dc_gain": 1.0309278350515465,
+      "dc_err_pct": 0.0
+    },
+    {
+      "method": "Routh approximation",
+      "Kp": 7.151868994751278,
+      "Ki": 3737.8570032000002,
+      "closed_loop_stable": true,
+      "achieved_fc_Hz": 250.00354141694288,
+      "achieved_PM_deg": 59.996990475565326,
+      "achieved_GM_dB": 7.399278876343871,
+      "Ms": 2.113199486448957,
+      "Mt": 1.6545102846832884,
+      "overshoot_pct": 19.219862872846114,
+      "settling_ms": 5.410000000000001,
+      "rise_ms": 0.29000000000000004,
+      "IAE_mAs": 0.9277169103324748,
+      "ITAE": 5.956696214230926e-07,
+      "cl_pred_RMSE": 0.025819978257614694,
+      "sag_peak_dev_A": 1.1690505022443936,
+      "sag_recovery_ms": 5.57,
+      "sag_dist_IAE_mAs": 2.677827487112108,
+      "noise_i_rms_A": 0.00407882709305119,
+      "noise_u_rms_V": 0.1482554757791286,
+      "stable": true,
+      "ISE": 1.2989034541671135e-06,
+      "RISE_step_error_over_impulse_energy": 5.559473200507458e-09,
+      "IAE": 0.0001065180541575851,
+      "step_RMSE": 0.005698116164680932,
+      "hinf_err": 0.8507456459446217,
+      "hinf_err_pct": 86.57409879521622,
+      "ctrl_band_err": 0.0032814036485057044,
+      "ctrl_band_err_pct": 0.33392420520387595,
+      "ctrl_band_phase_err_deg": 1.9013294016314972,
+      "resonance_freq_err_pct": 47.98078117571232,
+      "resonance_mag_err_db": 17.128377548270834,
+      "dc_gain": 1.0309278350498603,
+      "dc_err_pct": 1.6356205279066669e-10
+    },
+    {
+      "method": "Routh stability method",
+      "Kp": 6.463101815879972,
+      "Ki": 6129.208702296996,
+      "closed_loop_stable": true,
+      "achieved_fc_Hz": 250.3445871471586,
+      "achieved_PM_deg": 47.27910930486311,
+      "achieved_GM_dB": 8.492162637607214,
+      "Ms": 1.8822081489257967,
+      "Mt": 1.449230429962004,
+      "overshoot_pct": 31.105837006176774,
+      "settling_ms": 5.51,
+      "rise_ms": 0.3350000000000001,
+      "IAE_mAs": 1.0598673096069688,
+      "ITAE": 8.962615470255613e-07,
+      "cl_pred_RMSE": 119775364.81369281,
+      "sag_peak_dev_A": 1.1840267178606634,
+      "sag_recovery_ms": 4.5200000000000005,
+      "sag_dist_IAE_mAs": 1.8672904652367746,
+      "noise_i_rms_A": 0.0037773119665940685,
+      "noise_u_rms_V": 0.13347552422160477,
+      "stable": true,
+      "ISE": 4.069763549132024e-06,
+      "RISE_step_error_over_impulse_energy": 1.741910941203074e-08,
+      "IAE": 0.0001621015534196938,
+      "step_RMSE": 0.010086197119887105,
+      "hinf_err": 1.139146134865766,
+      "hinf_err_pct": 115.92248575372331,
+      "ctrl_band_err": 0.04754693870629578,
+      "ctrl_band_err_pct": 4.838500659498985,
+      "ctrl_band_phase_err_deg": 51.238809602693905,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 0.20454756537838067,
+      "dc_gain": 1.0309278350498603,
+      "dc_err_pct": 1.6356205279066669e-10
+    },
+    {
+      "method": "Stability equation method",
+      "Kp": 7.225112840904455,
+      "Ki": 3770.324462923059,
+      "closed_loop_stable": true,
+      "achieved_fc_Hz": 252.46425569048202,
+      "achieved_PM_deg": 59.93620494494637,
+      "achieved_GM_dB": 7.31029373833254,
+      "Ms": 2.129263774129492,
+      "Mt": 1.66768756034012,
+      "overshoot_pct": 19.27404633623859,
+      "settling_ms": 5.410000000000001,
+      "rise_ms": 0.275,
+      "IAE_mAs": 0.921119734741032,
+      "ITAE": 1.957991577679952e-07,
+      "cl_pred_RMSE": 0.015196811040609798,
+      "sag_peak_dev_A": 1.1638834217204046,
+      "sag_recovery_ms": 5.57,
+      "sag_dist_IAE_mAs": 2.654697465014035,
+      "noise_i_rms_A": 0.0041239283823000334,
+      "noise_u_rms_V": 0.14984192471647179,
+      "stable": true,
+      "ISE": 2.5282756675732277e-07,
+      "RISE_step_error_over_impulse_energy": 1.0821343782153088e-09,
+      "IAE": 4.204817940628884e-05,
+      "step_RMSE": 0.002513940973754695,
+      "hinf_err": 0.3446060488839047,
+      "hinf_err_pct": 35.06801153049484,
+      "ctrl_band_err": 0.010477429948045259,
+      "ctrl_band_err_pct": 1.066210635065739,
+      "ctrl_band_phase_err_deg": 1.8492898276756058,
+      "resonance_freq_err_pct": 0.0,
+      "resonance_mag_err_db": 4.523513150112459,
+      "dc_gain": 1.0309278350498605,
+      "dc_err_pct": 1.6354051446398896e-10
+    }
+  ],
+  "hil_speedup": {
+    "t_full_s": 1.0051990000029036,
+    "t_rom_s": 0.24777520000134245,
+    "speedup": 4.056899156967515,
+    "scenarios": 2000,
+    "steps": 2000
+  },
+  "runtime_seconds": 167.8355598449707
+}

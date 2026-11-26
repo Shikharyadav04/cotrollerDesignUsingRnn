@@ -1,0 +1,17 @@
+Design Stage / Metric,"Full-Order Model (FOM, n = 23)",Proposed BT-RNN ROM (r = 5),Difference / Compression
+Plant State Dimension (n -> r),23 states,5 states,-78.3% states
+State Matrix Entries (A: n^2 -> r^2),529 entries,25 entries,-95.3% parameters
+Discrete Update Cost (MACs / step),552 MACs,30 MACs,18.4x fewer ops
+Plant DC Gain G(0) [A/V],1.03093,1.03093,0.0000% (exact b0)
+Plant Magnitude |G(j*2pi*250Hz)| [A/V],0.13267,0.12413,-6.44%
+Plant Phase angle(G(j*2pi*250Hz)) [deg],-101.60,-98.34,+3.26 deg
+Required PI Phase phi_c [deg],-18.40,-21.66,-3.26 deg
+Synthesized Proportional Gain Kp [V/A],7.1519,7.4871,+4.69%
+Synthesized Integral Gain Ki [V/(A*s)],3737.24,4671.40,+25.00%
+Closed-Loop State Order (Plant + Integrator),24 poles,6 poles (design) / 24 (real),100% stable on real plant
+Achieved Crossover fc on Full Plant [Hz],250.00,266.32,+6.53%
+Achieved Phase Margin PM on Full Plant [deg],60.00,56.29,-3.71 deg
+Achieved Gain Margin GM on Full Plant [dB],7.40,7.06,-0.34 dB
+Peak Sensitivity Ms (Robustness),2.113,2.158,+2.11%
+Step Overshoot [%] / Settling ts [ms],19.22% / 5.41 ms,22.42% / 4.81 ms,Pred RMSE = 1.168e-02 A
+Grid-Voltage Sag (-10 V) Peak Excursion [A],1.169,1.136,-2.87%

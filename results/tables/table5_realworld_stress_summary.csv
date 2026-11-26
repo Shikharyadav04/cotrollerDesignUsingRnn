@@ -1,0 +1,7 @@
+Method,Swept Chirp (20 Hz - 4 kHz),Grid Harmonics (50 Hz + 5/7/11/13th),Multi-Step Power Dispatch,Noisy Switching PRBS,Average Rel. RMSE (%)
+Proposed BT-RNN,4.86%,3.73%,3.42%,6.41%,4.61%
+Balanced Truncation (BT),4.25%,2.59%,2.57%,6.71%,4.03%
+Gain-corrected BT,4.92%,3.71%,3.44%,6.99%,4.76%
+Routh approximation,27.19%,0.30%,4.91%,66.90%,24.83%
+Routh stability method,33.31%,4.78%,7.61%,92.27%,34.49%
+Stability equation method,11.72%,0.25%,2.12%,31.33%,11.36%
