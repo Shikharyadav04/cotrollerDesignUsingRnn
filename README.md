@@ -12,7 +12,7 @@ This repository implements, benchmarks, and cross-validates a **Balanced Truncat
    - **Frozen Hurwitz Recurrence:** State transition matrices $(\Phi, \Gamma)$ are locked to the stable 5th-order Balanced Truncation denominator companion form.
    - **Hard Analytical DC Anchor:** Constant readout term $b_0$ is analytically fixed so DC gain matches the true plant ($1.03093\text{ A/V}$, **$0.0000\%$ error**).
    - **PyTorch Adam Readout:** Only the $r-1 = 4$ remaining numerator readout weights $\theta$ are trained on broadband tilted multisine + step excitations.
-4. **Closed-Loop & MATLAB/Simulink Verification:** Synthesizes PI current controllers ($f_c = 250\text{ Hz}, \text{PM} = 60^\circ$) from each reduced model and validates them directly on the **true 23rd-order plant** in Python and MATLAB/Simulink.
+4. **Closed-Loop & MATLAB/Simulink Verification:** Synthesizes PI current controllers ($f_c = 250\text{ Hz}, \text{PM} = 60^\circ$) from each reduced model and validates them directly on the **true 23rd-order plant** using a real-world **$I_{\text{ref}} = 25\text{ A}$ step** ($0.25\text{ p.u.}$ active-current dispatch on a $50\text{ kVA} / 400\text{ V}$ inverter, $I_{\text{rated,rms}}=72.17\text{ A}$) in Python and MATLAB/Simulink.
 
 ---
 
@@ -24,10 +24,10 @@ This repository implements, benchmarks, and cross-validates a **Balanced Truncat
 | **DC Gain Error** | $0.00\%$ | **$0.0000\%$** | $1.365\%$ |
 | **Achieved Crossover $f_c$ / Phase Margin** | $250.0\text{ Hz}$ / $60.00^\circ$ | $266.3\text{ Hz}$ / **$56.29^\circ$** | $264.1\text{ Hz}$ / $54.42^\circ$ |
 | **Gain Margin / Peak Sensitivity $M_s$** | $7.40\text{ dB}$ / $2.11$ | **$7.06\text{ dB}$ / $2.16$** | $7.29\text{ dB}$ / $2.10$ |
-| **Step Settling Time / Step IAE** | $5.41\text{ ms}$ / $0.928\text{ mA}\cdot\text{s}$ | **$4.81\text{ ms}$ / $0.909\text{ mA}\cdot\text{s}$** | $4.76\text{ ms}$ / $0.929\text{ mA}\cdot\text{s}$ |
+| **Step Settling Time / $25\text{ A}$ Step IAE** | $5.41\text{ ms}$ / $23.19\text{ mA}\cdot\text{s}$ | **$4.81\text{ ms}$ / $22.74\text{ mA}\cdot\text{s}$** | $4.76\text{ ms}$ / $23.23\text{ mA}\cdot\text{s}$ |
 | **$-10\text{ V}$ Grid-Sag Peak Excursion** | $1.169\text{ A}$ | **$1.136\text{ A}$** | $1.141\text{ A}$ |
 | **Weak-Grid Sweep ($L_g = 0.2\text{--}10\text{ mH}$)** | $100\%$ stable ($\text{PM}_{\min}=49.8^\circ$) | **$100\%$ stable ($\text{PM}_{\min}=46.0^\circ$)** | $100\%$ stable ($\text{PM}_{\min}=43.4^\circ$) |
-| **Batch HIL Simulation ($2000 \times 2000$ steps)** | $1.01\text{ s}$ | **$0.25\text{ s}$ ($4.1\times$ faster)** | — |
+| **Batch HIL Simulation ($2000 \times 2000$ steps)** | $0.88\text{ s}$ | **$0.24\text{ s}$ ($3.7\times$ faster)** | — |
 
 ---
 

@@ -16,6 +16,11 @@ import scipy.linalg as la
 from bt_rnn_core import rom_ss_physical, tf_freqresp
 from lcl_plant import freqresp
 
+# Real-world reference current step for the 50 kVA, 400 V (L-L RMS), 50 Hz LCL inverter
+# (I_rated_rms = 72.17 A, I_rated_peak = 102.06 A): 25.0 A is a ~0.25 p.u. (~12.25 kW)
+# active-current dispatch step that keeps modulation peaks (~233 V) within the +/-300 V DC-bus limit.
+DEFAULT_I_REF: float = 25.0
+
 
 def design_pi(num: np.ndarray, den: np.ndarray, fc: float, pm_deg: float) -> Tuple[float, float, float]:
     """Compute (Kp, Ki) so C(jw)G_r(jw) has |L|=1 and phase = -180 + PM at w = 2*pi*fc."""
@@ -59,7 +64,7 @@ def _discretize_zoh(A: np.ndarray, B_mat: np.ndarray, dt: float) -> Tuple[np.nda
 
 
 def simulate_step(
-    sys, Kp: float, Ki: float, T: float = 0.04, dt: float = 5e-6, amp: float = 1.0
+    sys, Kp: float, Ki: float, T: float = 0.04, dt: float = 5e-6, amp: float = DEFAULT_I_REF
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Exact ZOH simulation of closed-loop reference step; returns (t, y, u)."""
     N = int(round(T / dt)) + 1
@@ -176,7 +181,7 @@ def simulate_noise_rejection(
     )
 
 
-def step_metrics(t: np.ndarray, y: np.ndarray, amp: float = 1.0) -> Dict[str, float]:
+def step_metrics(t: np.ndarray, y: np.ndarray, amp: float = DEFAULT_I_REF) -> Dict[str, float]:
     if not np.all(np.isfinite(y)):
         return dict(stable=False, overshoot=np.nan, settling=np.nan, rise=np.nan, IAE=np.nan, ITAE=np.nan)
     e = amp - y

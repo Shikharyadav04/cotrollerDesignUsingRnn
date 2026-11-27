@@ -13,5 +13,5 @@ Achieved Crossover fc on Full Plant [Hz],250.00,266.32,+6.53%
 Achieved Phase Margin PM on Full Plant [deg],60.00,56.29,-3.71 deg
 Achieved Gain Margin GM on Full Plant [dB],7.40,7.06,-0.34 dB
 Peak Sensitivity Ms (Robustness),2.113,2.158,+2.11%
-Step Overshoot [%] / Settling ts [ms],19.22% / 5.41 ms,22.42% / 4.81 ms,Pred RMSE = 1.168e-02 A
+Step (25 A) Overshoot [%] / Settling ts [ms],19.22% / 5.41 ms,22.42% / 4.81 ms,Pred RMSE = 2.921e-01 A
 Grid-Voltage Sag (-10 V) Peak Excursion [A],1.169,1.136,-2.87%

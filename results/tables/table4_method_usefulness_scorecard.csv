@@ -1,7 +1,7 @@
 Engineering Value Pillar,Quantified BT-RNN Result,Practical Real-World Significance
 1. Model Compression,n=23 -> r=5 (-78.3% states); A-matrix: 529 -> 25 (-95.3%),Eliminates 18 fast cable/delay/sensor states while retaining dominant inverter & 1.7 kHz LCL dynamics.
 2. Embedded / Real-Time Compute,552 -> 30 MACs/step (18.4x reduction),"Fits comfortably inside a 10 kHz (100 us) DSP/FPGA control ISR for real-time observers, MPC, or HIL twins."
-3. Batch Simulation Speedup,1.01s -> 0.25s (4.1x faster),Verified over 2000 closed-loop scenarios x 2000 steps; accelerates Monte-Carlo grid studies.
+3. Batch Simulation Speedup,0.39s -> 0.12s (3.3x faster),Verified over 2000 closed-loop scenarios x 2000 steps; accelerates Monte-Carlo grid studies.
 4. Hard Stability & DC Guarantees,100% LHP poles (fixed BT); DC err = 0.0000%,"Unlike unconstrained black-box NNs, cannot destabilize open loop or introduce steady-state current offset."
 5. Open-Loop & Resonance Fidelity,Step ISE +24.7% vs BT; Res. freq err = 0.00%,Learns numerator corrections via PyTorch Adam to improve transient accuracy while keeping exact LCL resonance.
 6. Unseen Real-World Waveforms,Avg OOD rel. RMSE = 4.61% (BT: 4.03%),"Generalizes across 20 Hz-4 kHz chirp, 5th/7th/11th/13th grid harmonics, power dispatch steps, and noisy PRBS."

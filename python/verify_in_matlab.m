@@ -46,6 +46,11 @@ n_full = size(S.A_full, 1);
 r      = double(S.reduced_order);
 fc_sp  = double(S.spec_fc_Hz);
 pm_sp  = double(S.spec_PM_deg);
+if isfield(S, 'spec_I_ref_A')
+    I_ref = double(S.spec_I_ref_A);
+else
+    I_ref = 25.0;
+end
 
 %% 1. Independent HSV & MATLAB Balanced Truncation Verification
 hsv_mat = hsvd(G_full);
@@ -151,8 +156,8 @@ for i = 1:nMethods
                 gm_db = Inf;
             end
             Ms = norm(S_cl, inf);
-            y_cl = step(T_cl, t_step);
-            info_s = stepinfo(y_cl, t_step, 1.0);
+            y_cl = I_ref * step(T_cl, t_step);
+            info_s = stepinfo(y_cl, t_step, I_ref);
             os_pct = info_s.Overshoot;
             ts_ms  = info_s.SettlingTime * 1e3;
         else
@@ -184,9 +189,9 @@ if idx_btrnn > 0
     if isfield(S, [key_r '_py_t']) && isfield(S, [key_r '_py_y']) && ~isempty(CL_sys{idx_btrnn})
         t_py = double(S.([key_r '_py_t'])(:));
         y_py = double(S.([key_r '_py_y'])(:));
-        y_mt = step(CL_sys{idx_btrnn}, t_py);
+        y_mt = I_ref * step(CL_sys{idx_btrnn}, t_py);
         py_mat_rmse = sqrt(mean((y_py - y_mt).^2));
-        fprintf('Python vs MATLAB closed-loop step agreement (BT-RNN): RMSE = %.3e A\n', py_mat_rmse);
+        fprintf('Python vs MATLAB closed-loop step agreement (BT-RNN, %.0f A): RMSE = %.3e A\n', I_ref, py_mat_rmse);
     end
 end
 
@@ -214,7 +219,7 @@ subplot(1, 2, 2);
 t_plot = linspace(0, 0.012, 2400);
 for i = 1:nMethods
     if ~isempty(CL_sys{i}) && all(real(pole(CL_sys{i})) < 0)
-        y = step(CL_sys{i}, t_plot);
+        y = I_ref * step(CL_sys{i}, t_plot);
         is_main = (i == 1) || contains(names{i}, 'BT-RNN');
         lw = 1.15 + 1.15 * is_main;
         ls = '-';
@@ -222,10 +227,10 @@ for i = 1:nMethods
         plot(t_plot * 1e3, y, 'LineStyle', ls, 'LineWidth', lw, 'DisplayName', names{i}); hold on;
     end
 end
-yline(1.0, ':k', 'HandleVisibility', 'off');
+yline(I_ref, ':k', 'HandleVisibility', 'off');
 grid on; xlabel('Time [ms]'); ylabel('Grid Current i_g [A]');
-title(sprintf('Closed-Loop 1 A Step on True 23rd-Order Plant (Spec: %.0f Hz, %.0f deg)', fc_sp, pm_sp));
-ylim([0, 1.5]); legend('Location', 'southeast');
+title(sprintf('Closed-Loop %.0f A Step on True 23rd-Order Plant (Spec: %.0f Hz, %.0f deg)', I_ref, fc_sp, pm_sp));
+ylim([0, 1.5 * I_ref]); legend('Location', 'southeast');
 
 saveas(fig, fullfile(outDir, 'matlab_verification_plot.png'));
 try

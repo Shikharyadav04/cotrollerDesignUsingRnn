@@ -241,6 +241,154 @@ def format_matlab_tf(num: np.ndarray, den: np.ndarray, var_name: str) -> str:
     return f"{var_name}_num = [{num_str}];\n{var_name}_den = [{den_str}];\n{var_name} = tf({var_name}_num, {var_name}_den);"
 
 
+def _format_dominant_roots_compact(pairs: List[List[float]], max_items: int = 3) -> str:
+    """Summarize slowest conjugate/real root pairs concisely for table cells."""
+    roots = [complex(r[0], r[1]) for r in pairs]
+    kept = sorted((z for z in roots if z.imag >= -1e-9), key=lambda v: (abs(v), -v.imag))
+    lines: List[str] = []
+    for z in kept[:max_items]:
+        fn_hz = abs(z) / (2.0 * np.pi)
+        if abs(z.imag) < 1e-6 * max(abs(z), 1.0):
+            lines.append(f"{z.real:+.4g} rad/s ({fn_hz:.1f} Hz)")
+        else:
+            lines.append(f"{z.real:+.4g} +/- j{abs(z.imag):.4g} ({fn_hz:.1f} Hz)")
+    extra = len(kept) - min(len(kept), max_items)
+    if extra > 0:
+        lines.append(f"+ {extra} faster mode(s)/pair(s)")
+    return "\n".join(lines) if lines else "None"
+
+
+def build_tf_table_data(payload: Dict[str, object]) -> Dict[str, object]:
+    """Build structured Original vs. Reduced BT-RNN Transfer Function table data."""
+    orig = payload["original_plant"]
+    rom = payload["reduced_bt_rnn"]
+    ver = payload["verification"]
+    n_orig = int(orig["order"])
+    n_rom = int(rom["order"])
+
+    numF_s = np.asarray(orig["scaled_time_s_prime"]["num_desc"], dtype=float)
+    denF_s = np.asarray(orig["scaled_time_s_prime"]["den_desc"], dtype=float)
+    numF_p = np.asarray(orig["physical_time_s"]["num_desc"], dtype=float)
+    denF_p = np.asarray(orig["physical_time_s"]["den_desc"], dtype=float)
+
+    numR_s = np.asarray(rom["scaled_time_s_prime"]["num_desc"], dtype=float)
+    denR_s = np.asarray(rom["scaled_time_s_prime"]["den_desc"], dtype=float)
+    numR_p = np.asarray(rom["physical_time_s"]["num_desc"], dtype=float)
+    denR_p = np.asarray(rom["physical_time_s"]["den_desc"], dtype=float)
+
+    headers = [
+        "Property / Transfer Function Form",
+        f"Original Full-Order Plant (n = {n_orig})",
+        f"Reduced BT-RNN Model (r = {n_rom})",
+    ]
+    rows = [
+        [
+            "System Order (Denominator Degree)",
+            f"{n_orig} states",
+            f"{n_rom} states (-{100.0 * (1.0 - n_rom / n_orig):.1f}%)",
+        ],
+        [
+            "Numerator Degree (Zeros)",
+            f"{int(orig['numerator_degree'])} zeros",
+            f"{int(rom['numerator_degree'])} zeros",
+        ],
+        [
+            "DC Gain G(0) [A/V]",
+            f"{float(orig['dc_gain_A_per_V']):.6f} A/V",
+            f"{float(rom['dc_gain_A_per_V']):.6f} A/V ({float(ver['dc_gain_err_pct']):.4f}% err)",
+        ],
+        [
+            "LCL Resonance Frequency",
+            f"{float(ver['resonance_freq_full_Hz']):.1f} Hz",
+            f"{float(ver['resonance_freq_rom_Hz']):.1f} Hz (exact match)",
+        ],
+        [
+            "Scaled-Time Numerator N(s')\n(s' = s / W0, W0 = 2*pi*1000)",
+            format_poly(numF_s, var="s'", per_line=3),
+            format_poly(numR_s, var="s'", per_line=3),
+        ],
+        [
+            "Scaled-Time Denominator D(s')\n(s' = s / W0, monic)",
+            format_poly(denF_s, var="s'", per_line=3),
+            format_poly(denR_s, var="s'", per_line=3),
+        ],
+        [
+            "Physical-Time Numerator N(s)\n(s in rad/s)",
+            format_poly(numF_p, var="s", per_line=3),
+            format_poly(numR_p, var="s", per_line=3),
+        ],
+        [
+            "Physical-Time Denominator D(s)\n(s in rad/s, monic)",
+            format_poly(denF_p, var="s", per_line=3),
+            format_poly(denR_p, var="s", per_line=3),
+        ],
+        [
+            "Dominant Poles (rad/s, Hz)",
+            _format_dominant_roots_compact(orig["poles_rad_s"], max_items=3),
+            _format_dominant_roots_compact(rom["poles_rad_s"], max_items=3),
+        ],
+        [
+            "Dominant Zeros (rad/s, Hz)",
+            _format_dominant_roots_compact(orig["zeros_rad_s"], max_items=3),
+            _format_dominant_roots_compact(rom["zeros_rad_s"], max_items=3),
+        ],
+        [
+            "Frequency-Domain Fidelity\n(10 Hz .. 5 kHz)",
+            f"Reference (max rel err vs SS = {float(ver['full_tf_vs_state_space_max_rel_err']):.2e})",
+            f"Ctrl-band (50-1k Hz): {float(ver['ctrl_band_mag_err_pct']):.2f}% mag, {float(ver['ctrl_band_phase_err_deg']):.2f} deg\nFull-band H-inf err: {float(ver['hinf_err_pct']):.2f}%",
+        ],
+    ]
+    return {"headers": headers, "rows": rows}
+
+
+def format_ascii_table(headers: List[str], rows: List[List[str]], col_widths: Tuple[int, int, int] = (28, 46, 46)) -> str:
+    """Render multi-line rows into a clean fixed-width ASCII grid table."""
+    def _wrap_cell(text: str, width: int) -> List[str]:
+        out: List[str] = []
+        for raw_line in str(text).splitlines() or [""]:
+            line = raw_line.strip()
+            while len(line) > width:
+                split_at = line.rfind(" ", 0, width + 1)
+                if split_at <= 0:
+                    split_at = width
+                out.append(line[:split_at].rstrip())
+                line = line[split_at:].lstrip()
+            out.append(line)
+        return out
+
+    sep = "+" + "+".join("-" * (w + 2) for w in col_widths) + "+"
+    hdr_sep = "+" + "+".join("=" * (w + 2) for w in col_widths) + "+"
+    lines = [sep]
+
+    def _emit_row(cells: List[str], bottom_line: str) -> None:
+        wrapped = [_wrap_cell(c, w) for c, w in zip(cells, col_widths)]
+        height = max(len(w) for w in wrapped)
+        for i in range(height):
+            parts = []
+            for w_lines, width in zip(wrapped, col_widths):
+                txt = w_lines[i] if i < len(w_lines) else ""
+                parts.append(f" {txt:<{width}} ")
+            lines.append("|" + "|".join(parts) + "|")
+        lines.append(bottom_line)
+
+    _emit_row(headers, hdr_sep)
+    for rw in rows:
+        _emit_row(rw, sep)
+    return "\n".join(lines)
+
+
+def format_markdown_tf_table(headers: List[str], rows: List[List[str]]) -> str:
+    """Format the TF comparison table as GitHub-flavored Markdown."""
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join(["---"] * len(headers)) + " |",
+    ]
+    for rw in rows:
+        cleaned = [str(c).replace("\n", "<br>") for c in rw]
+        lines.append("| " + " | ".join(cleaned) + " |")
+    return "\n".join(lines)
+
+
 def build_report(
     p: LCLParams,
     numF_s: np.ndarray,
@@ -248,12 +396,14 @@ def build_report(
     numR_s: np.ndarray,
     denR_s: np.ndarray,
     source_label: str,
+    sysp=None,
 ) -> Tuple[str, Dict[str, object]]:
     numF_p, denF_p = scaled_tf_to_physical(numF_s, denF_s, W0)
     numR_p, denR_p = scaled_tf_to_physical(numR_s, denR_s, W0)
 
     # Verify against full 23-state state-space freqresp
-    sysp = build_plant(p)
+    if sysp is None:
+        sysp = build_plant(p)
     f_grid = np.logspace(1.0, np.log10(5e3), 1000)
     w_grid = 2.0 * np.pi * f_grid
     s_scaled = 1j * w_grid / W0
@@ -393,7 +543,21 @@ def build_report(
             "hinf_err_pct": hinf_err_pct,
         },
     }
-    return "\n".join(lines), payload
+
+    tf_table = build_tf_table_data(payload)
+    payload["comparison_table"] = tf_table
+
+    # Prepend comparison table at the top of the report so TF & Reduced TF appear together in a table
+    table_section = [
+        "-" * 88,
+        "0. COMPARISON TABLE: ORIGINAL TF (23rd-ORDER) VS. REDUCED BT-RNN TF (5th-ORDER)",
+        "-" * 88,
+        format_ascii_table(tf_table["headers"], tf_table["rows"]),
+        "",
+    ]
+    # Insert right after the 6-line header banner
+    report_lines = lines[:6] + table_section + lines[6:]
+    return "\n".join(report_lines), payload
 
 
 def main() -> None:
@@ -404,7 +568,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=2026, help="Random seed if retraining")
     parser.add_argument("--retrain", action="store_true", help="Force fresh BT-RNN training instead of loading saved")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Results directory")
-    parser.add_argument("--no-save", action="store_true", help="Do not write transfer_functions.txt/.json")
+    parser.add_argument("--no-save", action="store_true", help="Do not write transfer_functions.txt/.json/.md or table6")
     args = parser.parse_args()
 
     p = LCLParams(Lg=args.lg)
@@ -423,13 +587,25 @@ def main() -> None:
     print(report_text)
 
     if not args.no_save:
+        from analysis_report import export_tf_table
+
         args.out.mkdir(parents=True, exist_ok=True)
         txt_path = args.out / "transfer_functions.txt"
         json_path = args.out / "transfer_functions.json"
+        md_path = args.out / "transfer_functions.md"
         txt_path.write_text(report_text + "\n", encoding="utf-8")
         json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        md_content = (
+            "# Original (23rd-Order) vs. Reduced BT-RNN (5th-Order) Transfer Functions\n\n"
+            + format_markdown_tf_table(payload["comparison_table"]["headers"], payload["comparison_table"]["rows"])
+            + "\n"
+        )
+        md_path.write_text(md_content, encoding="utf-8")
+        export_tf_table(payload, args.out / "tables")
         print(f"\nSaved text report : {txt_path.resolve()}")
+        print(f"Saved MD table    : {md_path.resolve()}")
         print(f"Saved JSON export : {json_path.resolve()}")
+        print(f"Saved Table 6     : {(args.out / 'tables' / 'table6_transfer_functions.png').resolve()}")
 
 
 if __name__ == "__main__":

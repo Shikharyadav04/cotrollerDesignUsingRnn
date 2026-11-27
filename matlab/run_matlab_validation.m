@@ -7,8 +7,21 @@ clear; clc; close all;
 here = fileparts(mfilename('fullpath'));
 S = load(fullfile(here,'..','results','bt_rnn_lcl_results.mat'));
 fc_spec = double(S.spec_fc_Hz);  pm_spec = double(S.spec_PM_deg);
-names = {'Full-order (oracle)','BT','Gain-corrected BT','BT + moment matching','Routh reduction','BT-RNN (proposed)'};
-cols  = [0 0 0; .30 .47 .66; .96 .52 .09; .33 .64 .30; .70 .47 .64; .89 .15 .17];
+if isfield(S, 'spec_I_ref_A')
+    I_ref = double(S.spec_I_ref_A);
+else
+    I_ref = 25.0;
+end
+if iscell(S.methods) || isstring(S.methods)
+    nMethods = numel(S.methods);
+else
+    nMethods = size(S.methods, 1);
+end
+names = cell(1, nMethods);
+for idx_m = 1:nMethods
+    names{idx_m} = strtrim(char(S.(sprintf('m%d_name', idx_m - 1))));
+end
+cols  = [0 0 0; .89 .15 .17; .00 .45 .70; .90 .62 .00; .00 .62 .45; .48 .24 .72; .40 .40 .40];
 
 %% 1) Rebuild the plant in MATLAB and compare with the Python-exported model
 p = default_lcl_params();
@@ -35,26 +48,27 @@ title('Hankel singular values (should overlap)');
 %% 3) Closed loops on the FULL plant (MATLAB step) vs Python curves
 tt = 0:5e-6:0.04;
 figure('Name','Closed loop (MATLAB)','Color','w'); hold on; grid on;
-for i = 0:5
+for i = 0:(nMethods-1)
     Kp = double(S.(sprintf('m%d_Kp',i)));  Ki = double(S.(sprintf('m%d_Ki',i)));
     Cpi = tf([Kp Ki],[1 0]);
     T = feedback(Cpi*Gm, 1);
     stable = isstable(T);
     [y,t] = step(T, tt);
+    y = I_ref * y;
     yp = interp1(double(S.(sprintf('m%d_py_t',i))).', double(S.(sprintf('m%d_py_y',i))).', t, 'linear','extrap');
     fprintf('%-24s Kp=%8.3f Ki=%9.1f stable=%d  max|y_matlab - y_python| = %.2e A\n', names{i+1}, Kp, Ki, stable, max(abs(y-yp)));
-    if stable && max(abs(y)) < 5
+    if stable && max(abs(y)) < 5 * I_ref
         plot(t*1e3, y, 'Color', cols(i+1,:), 'LineWidth', 1.5, 'DisplayName', names{i+1});
     end
 end
 xlabel('time [ms]'); ylabel('grid current [A]'); xlim([0 8]); legend('Location','southeast');
-title('PI designed on each reduced model, applied to the FULL plant');
+title(sprintf('PI designed on each reduced model, applied to the FULL plant (I_{ref} = %.0f A)', I_ref));
 
 %% 4) Same closed loops, simulated in Simulink (programmatic model)
 mdl = 'bt_rnn_lcl_closed_loop';
 if bdIsLoaded(mdl), close_system(mdl,0); end
 new_system(mdl); open_system(mdl);
-add_block('simulink/Sources/Step',               [mdl '/Ref'],   'Time','0','Before','0','After','1','Position',[30 95 60 125]);
+add_block('simulink/Sources/Step',               [mdl '/Ref'],   'Time','0','Before','0','After',num2str(I_ref),'Position',[30 95 60 125]);
 add_block('simulink/Math Operations/Sum',        [mdl '/Sum'],   'Inputs','|+-','Position',[100 95 120 115]);
 add_block('simulink/Continuous/Transfer Fcn',    [mdl '/PI'],    'Numerator','[Kp Ki]','Denominator','[1 0]','Position',[160 85 240 125]);
 add_block('simulink/Continuous/State-Space',     [mdl '/Plant'], 'A','A_p','B','B_p','C','C_p','D','D_p','Position',[290 85 390 125]);
@@ -66,14 +80,14 @@ set_param(mdl,'Solver','ode15s','StopTime','0.04','MaxStep','1e-5','RelTol','1e-
 
 A_p = Gm.A;  B_p = Gm.B;  C_p = Gm.C;  D_p = Gm.D;   %#ok<NASGU>  (used by the State-Space block)
 figure('Name','Closed loop (Simulink)','Color','w'); hold on; grid on;
-for i = 0:5
+for i = 0:(nMethods-1)
     Kp = double(S.(sprintf('m%d_Kp',i)));  Ki = double(S.(sprintf('m%d_Ki',i)));  %#ok<NASGU>
     assignin('base','Kp',Kp); assignin('base','Ki',Ki);
     assignin('base','A_p',A_p); assignin('base','B_p',B_p); assignin('base','C_p',C_p); assignin('base','D_p',D_p);
     try
         out = sim(mdl);
         y = out.y_sim;
-        if max(abs(y.Data)) < 5
+        if max(abs(y.Data)) < 5 * I_ref
             plot(y.Time*1e3, y.Data, 'Color', cols(i+1,:), 'LineWidth', 1.5, 'DisplayName', names{i+1});
         end
     catch ME
@@ -81,7 +95,7 @@ for i = 0:5
     end
 end
 xlabel('time [ms]'); ylabel('grid current [A]'); xlim([0 8]); legend('Location','southeast');
-title('Simulink: PI designed on each reduced model, FULL plant');
+title(sprintf('Simulink: PI designed on each reduced model, FULL plant (I_{ref} = %.0f A)', I_ref));
 save_system(mdl, fullfile(here, [mdl '.slx']));
 
 %% 5) Using the reduced model *inside* Simulink (what the BT-RNN buys you)

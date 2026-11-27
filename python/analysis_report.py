@@ -143,6 +143,17 @@ def _render_table_figure(
     table.set_fontsize(fontsize)
     table.scale(1.0, 1.65)
 
+    # Scale multi-line row heights proportionally so wrapped polynomial cells never clip
+    row_line_counts = {0: max(str(h).count("\n") + 1 for h in headers)}
+    for r_i, rw in enumerate(cell_rows, start=1):
+        row_line_counts[r_i] = max(str(c).count("\n") + 1 for c in rw)
+    has_multiline = any(cnt > 2 for cnt in row_line_counts.values())
+    if has_multiline:
+        total_lines = sum(0.8 + 0.72 * cnt for cnt in row_line_counts.values())
+        for (r_idx, _c_idx), cell in table.get_celld().items():
+            cnt = row_line_counts.get(r_idx, 1)
+            cell.set_height((0.8 + 0.72 * cnt) / total_lines)
+
     # Identify best numeric value per requested column ('min', 'max', or 'target:<val>')
     best_targets: Dict[int, float] = {}
     if best_cols:
@@ -196,8 +207,49 @@ def _render_table_figure(
     plt.close(fig)
 
 
+def export_tf_table(
+    tf_payload: Dict[str, object],
+    tab_dir: Path,
+    *,
+    return_latex: bool = False,
+) -> Tuple[List[str], List[List[str]], Optional[str]]:
+    """Save Table 6 (Original vs. Reduced BT-RNN Transfer Functions) in CSV/PNG/PDF and optional LaTeX."""
+    from get_transfer_functions import build_tf_table_data
+
+    tf_table = tf_payload.get("comparison_table") or build_tf_table_data(tf_payload)
+    t6_headers: List[str] = list(tf_table["headers"])
+    t6_rows: List[List[str]] = [list(rw) for rw in tf_table["rows"]]
+
+    csv_rows = [[c.replace("\n", "; ") for c in rw] for rw in t6_rows]
+    _save_csv(t6_headers, csv_rows, tab_dir / "table6_transfer_functions.csv")
+    _render_table_figure(
+        "Table 6: Original (23rd-Order) vs. Reduced BT-RNN (5th-Order) Transfer Functions",
+        f"Exact ABCD Ladder Rational Plant vs. Trained Physics-Informed BT-RNN (W0 = 2*pi*1000 rad/s, DC Gain = {float(tf_payload['original_plant']['dc_gain_A_per_V']):.6f} A/V)",
+        t6_headers,
+        t6_rows,
+        tab_dir / "table6_transfer_functions",
+        col_widths=[0.24, 0.39, 0.37],
+        highlight_row_fn=lambda r_: any(k in r_[0] for k in ("Scaled-Time", "Physical-Time", "DC Gain")),
+        footnote="Scaled-time s' = s / W0 prevents floating-point overflow on 23rd-order polynomials; physical-time s is in standard rad/s.",
+        figsize=(16.0, 9.5),
+        fontsize=7.6,
+    )
+    tex_block = (
+        _make_latex_table(
+            "Comparison of Original (23rd-Order) and Reduced BT-RNN (5th-Order) Transfer Functions.",
+            "tab:transfer_functions",
+            t6_headers,
+            csv_rows,
+            col_align="p{3.8cm}p{6.2cm}p{5.8cm}",
+        )
+        if return_latex
+        else None
+    )
+    return t6_headers, t6_rows, tex_block
+
+
 def generate_all_reports(summary: Dict[str, object], out_dir: Path) -> None:
-    """Build all 5 analysis tables, executive usefulness figure, LaTeX tables, and Markdown report."""
+    """Build all 6 analysis tables, executive usefulness figure, LaTeX tables, and Markdown report."""
     out_dir = Path(out_dir)
     tab_dir = out_dir / "tables"
     tab_dir.mkdir(parents=True, exist_ok=True)
@@ -206,6 +258,7 @@ def generate_all_reports(summary: Dict[str, object], out_dir: Path) -> None:
     r = int(summary["reduced_order"])
     dc_gain = float(summary["dc_gain"])
     spec = summary["closed_loop_spec"]
+    i_ref = float(spec.get("i_ref_A", 1.0))
     fc_spec = float(spec["fc_Hz"])
     pm_spec = float(spec["PM_deg"])
     order_sel = summary["order_selection"]
@@ -342,8 +395,8 @@ def generate_all_reports(summary: Dict[str, object], out_dir: Path) -> None:
 
     _save_csv([h.replace("\n", " ") for h in t2_headers], t2_rows, tab_dir / "table2_closed_loop_performance.csv")
     _render_table_figure(
-        f"Table 2: Closed-Loop Performance on True {n_full}th-Order Plant (Target: fc = {fc_spec:.0f} Hz, PM = {pm_spec:.0f} deg)",
-        "Same analytical PI design formula applied blindly to each reduced model -> tested on full 23rd-order plant without retuning",
+        f"Table 2: Closed-Loop Performance on True {n_full}th-Order Plant (I_ref = {i_ref:g} A, fc = {fc_spec:.0f} Hz, PM = {pm_spec:.0f} deg)",
+        f"Same analytical PI design formula applied blindly to each reduced model -> tested on full 23rd-order plant ({i_ref:g} A step, no retuning)",
         t2_headers,
         t2_rows,
         tab_dir / "table2_closed_loop_performance",
@@ -359,12 +412,12 @@ def generate_all_reports(summary: Dict[str, object], out_dir: Path) -> None:
             12: (t2_num[12], "min"),
             14: (t2_num[14], "max"),
         },
-        footnote="Green bold = best reduced-order model per metric (Oracle excluded from highlight). Pred. RMSE = ROM-predicted vs actual 23rd-order step. Sag = -10 V grid dip; Weak-Grid = Lg in [0.2, 10] mH.",
+        footnote=f"Green bold = best reduced-order model per metric (Oracle excluded from highlight). Step = {i_ref:g} A; Pred. RMSE = ROM-predicted vs actual 23rd-order step. Sag = -10 V grid dip; Weak-Grid = Lg in [0.2, 10] mH.",
         figsize=(17.5, 4.7),
         fontsize=7.6,
     )
     latex_blocks.append(_make_latex_table(
-        f"Closed-loop validation of blindly synthesized PI controllers on the full {n_full}th-order LCL inverter plant (spec: fc = {fc_spec:.0f} Hz, PM = {pm_spec:.0f} deg).",
+        f"Closed-loop validation of blindly synthesized PI controllers on the full {n_full}th-order LCL inverter plant (I_ref = {i_ref:g} A step, spec: fc = {fc_spec:.0f} Hz, PM = {pm_spec:.0f} deg).",
         "tab:closed_loop_validation",
         [h.replace("\n", " ") for h in t2_headers],
         t2_rows,
@@ -409,7 +462,7 @@ def generate_all_reports(summary: Dict[str, object], out_dir: Path) -> None:
         ["Achieved Phase Margin PM on Full Plant [deg]", _fmt(fom_cl["achieved_PM_deg"], ".2f"), _fmt(rom_cl["achieved_PM_deg"], ".2f"), _fmt(rom_cl["achieved_PM_deg"] - fom_cl["achieved_PM_deg"], "+.2f", " deg")],
         ["Achieved Gain Margin GM on Full Plant [dB]", _fmt(fom_cl["achieved_GM_dB"], ".2f"), _fmt(rom_cl["achieved_GM_dB"], ".2f"), _fmt(rom_cl["achieved_GM_dB"] - fom_cl["achieved_GM_dB"], "+.2f", " dB")],
         ["Peak Sensitivity Ms (Robustness)", _fmt(fom_cl["Ms"], ".3f"), _fmt(rom_cl["Ms"], ".3f"), _pct_diff(fom_cl["Ms"], rom_cl["Ms"])],
-        ["Step Overshoot [%] / Settling ts [ms]", f"{fom_cl['overshoot_pct']:.2f}% / {fom_cl['settling_ms']:.2f} ms", f"{rom_cl['overshoot_pct']:.2f}% / {rom_cl['settling_ms']:.2f} ms", f"Pred RMSE = {rom_cl['cl_pred_RMSE']:.3e} A"],
+        [f"Step ({i_ref:g} A) Overshoot [%] / Settling ts [ms]", f"{fom_cl['overshoot_pct']:.2f}% / {fom_cl['settling_ms']:.2f} ms", f"{rom_cl['overshoot_pct']:.2f}% / {rom_cl['settling_ms']:.2f} ms", f"Pred RMSE = {rom_cl['cl_pred_RMSE']:.3e} A"],
         ["Grid-Voltage Sag (-10 V) Peak Excursion [A]", _fmt(fom_cl["sag_peak_dev_A"], ".3f"), _fmt(rom_cl["sag_peak_dev_A"], ".3f"), _pct_diff(fom_cl["sag_peak_dev_A"], rom_cl["sag_peak_dev_A"])],
     ]
 
@@ -550,6 +603,19 @@ def generate_all_reports(summary: Dict[str, object], out_dir: Path) -> None:
         t5_rows,
     ))
 
+    # =========================================================================
+    # TABLE 6: ORIGINAL (23RD-ORDER) VS. REDUCED BT-RNN (5TH-ORDER) TRANSFER FUNCTIONS
+    # =========================================================================
+    tf_payload = summary.get("transfer_functions")
+    if tf_payload is None and (out_dir / "transfer_functions.json").exists():
+        tf_payload = json.loads((out_dir / "transfer_functions.json").read_text(encoding="utf-8"))
+    if tf_payload is not None:
+        t6_headers, t6_rows, t6_tex = export_tf_table(tf_payload, tab_dir, return_latex=True)
+        if t6_tex:
+            latex_blocks.append(t6_tex)
+    else:
+        t6_headers, t6_rows = [], []
+
     # Write combined LaTeX file
     (tab_dir / "latex_tables.tex").write_text("\n".join(latex_blocks), encoding="utf-8")
 
@@ -643,13 +709,22 @@ def generate_all_reports(summary: Dict[str, object], out_dir: Path) -> None:
             "| " + " | ".join(["---"] * len(clean_h)) + " |",
         ]
         for rw in rows_:
-            lines.append("| " + " | ".join(str(c).replace("\n", "; ") for c in rw) + " |")
+            lines.append("| " + " | ".join(str(c).replace("\n", "<br>") for c in rw) + " |")
         return "\n".join(lines)
+
+    tf_section_md = (
+        f"---\n\n## 2b. Original ({n_full}th-Order) vs. Reduced BT-RNN ({r}th-Order) Transfer Functions\n"
+        + _md_table(t6_headers, t6_rows)
+        + "\n"
+        if t6_rows
+        else ""
+    )
 
     report_md = f"""# BT-RNN Model Order Reduction: Complete Results & Engineering Analysis
 
 ## 1. Executive Summary
 - **Real-World Plant:** {summary['plant']} ($n = {n_full}$, DC gain $= {dc_gain:.4f}$ A/V).
+- **Real-World Closed-Loop Reference Step:** $I_{{\\text{{ref}}}} = {i_ref:g}\\text{{ A}}$ (~0.25 p.u. active-current dispatch step for the 50 kVA, 400 V L-L, 50 Hz inverter; $I_{{\\text{{rated,rms}}}} = 72.17\\text{{ A}}$, $I_{{\\text{{rated,peak}}}} = 102.06\\text{{ A}}$).
 - **Automatic Order Selection:** Smallest order satisfying $2\\sum_{{j=r+1}}^{{n}} \\sigma_j \\le \\varepsilon = {order_sel['epsilon']:g}$ is **$r = {r}$** (BT upper bound $= {order_sel['bt_hinf_upper_bound']:.5g}$, universal lower bound $\\sigma_{{r+1}} = {order_sel['universal_order_r_lower_bound']:.5g}$; verified minimal since at $r-1={r-1}$ the bound is ${order_sel['previous_order_bt_upper_bound']:.5g} > {order_sel['epsilon']:g}$).
 - **Compression & Compute Impact:** Reduces states by **{100*(1-r/n_full):.1f}%** ($23 \\to {r}$), $A$-matrix parameters by **{100*(1-n_mat_rom/n_mat_fom):.1f}%** (${n_mat_fom} \\to {n_mat_rom}$), embedded arithmetic cost by **{macs_fom/macs_rom:.1f}x** (${macs_fom} \\to {macs_rom}$ MACs/step), and batch closed-loop simulation runtime by **{speed['speedup']:.1f}x**.
 - **Training Convergence & Repeatability:** PyTorch Adam converged to validation MSE $= {bt_train['val_mse_adam']:.3e}$ (matching closed-form LS oracle $= {bt_train['val_mse_ls']:.3e}$), with 5-seed held-out relative RMSE $= {np.mean(repro_rmse):.3f}\\% \\pm {np.std(repro_rmse):.3f}\\%$.
@@ -657,13 +732,13 @@ def generate_all_reports(summary: Dict[str, object], out_dir: Path) -> None:
 ---
 
 ## 2. How the Controller Is Designed: FOM ($n={n_full}$) vs. Proposed BT-RNN ($r={r}$)
-Both controllers are synthesized using the **exact same analytical loop-shaping formula** targeting crossover $f_c = {fc_spec:.0f}$ Hz and phase margin $\\text{{PM}} = {pm_spec:.0f}^\\circ$—with zero manual tuning—and then deployed directly onto the true {n_full}th-order physical plant:
+Both controllers are synthesized using the **exact same analytical loop-shaping formula** targeting crossover $f_c = {fc_spec:.0f}$ Hz and phase margin $\\text{{PM}} = {pm_spec:.0f}^\\circ$—with zero manual tuning—and then deployed directly onto the true {n_full}th-order physical plant ($I_{{\\text{{ref}}}} = {i_ref:g}$ A step):
 
 {_md_table(t3_headers, t3_rows)}
 
 **Why this proves BT-RNN's causal role:** Because BT and BT-RNN share the exact same denominator $D_{{\\text{{BT}}}}(s)$, any improvement in $(K_p, K_i)$, phase margin, and digital-twin prediction accuracy comes strictly from the numerator coefficients learned by the PyTorch linear recurrent readout.
 
----
+{tf_section_md}---
 
 ## 3. Open-Loop Model Reduction Performance (All 6 Methods)
 {_md_table(t1_headers, t1_rows)}
@@ -677,7 +752,7 @@ Waveforms never seen during training (swept 20 Hz–4 kHz chirp crossing the 1.7
 
 ---
 
-## 5. Closed-Loop Performance on the True {n_full}th-Order Plant
+## 5. Closed-Loop Performance on the True {n_full}th-Order Plant ($I_{{\\text{{ref}}}} = {i_ref:g}$ A Step)
 {_md_table(t2_headers, t2_rows)}
 
 ---
@@ -688,13 +763,13 @@ Waveforms never seen during training (swept 20 Hz–4 kHz chirp crossing the 1.7
 ---
 
 ## 7. Exported Artifacts
-- **Publication Tables (PNG, Vector PDF, CSV):** `tables/table1_...` through `tables/table5_...`
+- **Publication Tables (PNG, Vector PDF, CSV):** `tables/table1_...` through `tables/table6_transfer_functions...`
 - **LaTeX Code for Thesis/Paper:** `tables/latex_tables.tex`
 - **Executive Summary Figure:** `10_usefulness_and_fom_vs_rom.png` / `.pdf`
 - **PyTorch Checkpoint:** `{bt_train['checkpoint']}`
 """
     (out_dir / "ANALYSIS_REPORT.md").write_text(report_md, encoding="utf-8")
-    print(f"Saved 5 publication tables (PNG/PDF/CSV/LaTeX), Figure 10, and ANALYSIS_REPORT.md to: {out_dir.resolve()}")
+    print(f"Saved 6 publication tables (PNG/PDF/CSV/LaTeX), Figure 10, and ANALYSIS_REPORT.md to: {out_dir.resolve()}")
 
 
 if __name__ == "__main__":

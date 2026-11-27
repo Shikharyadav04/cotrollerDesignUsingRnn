@@ -60,6 +60,7 @@ from bt_rnn_core import (
     zoh_step_response,
 )
 from controller_design import (
+    DEFAULT_I_REF,
     closed_loop_prediction_error,
     closed_loop_ss,
     design_pi,
@@ -69,6 +70,7 @@ from controller_design import (
     simulate_step,
     step_metrics,
 )
+from get_transfer_functions import build_report, exact_full_plant_tf_scaled
 from lcl_plant import LCLParams, build_plant, build_plant_with_disturbance, freqresp
 
 warnings.filterwarnings("ignore")
@@ -251,7 +253,9 @@ def save_paper_response_figures(
             w.writerow([t[k], y_full[k]] + [valid_outputs[n][k] for n in names] + [errors[n][k] for n in names])
 
 
-def _batch_hil_speedup(sys_full, sys_rom, Kp_f, Ki_f, Kp_r, Ki_r, B=2000, T=2000, dt=5e-6, reps=3):
+def _batch_hil_speedup(
+    sys_full, sys_rom, Kp_f, Ki_f, Kp_r, Ki_r, i_ref: float = DEFAULT_I_REF, B=2000, T=2000, dt=5e-6, reps=3
+):
     def _bench(sys, Kp, Ki):
         Acl, B_ref, _, _, _ = closed_loop_ss(sys, Kp, Ki)
         n = Acl.shape[0]
@@ -263,7 +267,7 @@ def _batch_hil_speedup(sys_full, sys_rom, Kp_f, Ki_f, Kp_r, Ki_r, B=2000, T=2000
         Bd = E[:n, n:].T
         best = 1e9
         rng = np.random.default_rng(0)
-        rr = rng.random((B, 1))
+        rr = rng.random((B, 1)) * i_ref
         for _ in range(reps):
             x = np.zeros((B, n))
             t0 = time.perf_counter()
@@ -282,6 +286,7 @@ def run_pipeline(
     out_dir: Path = DEFAULT_OUT,
     eps: float = 0.025,
     min_order: int = 2,
+    i_ref: float = DEFAULT_I_REF,
     fc_spec: float = 250.0,
     pm_spec: float = 60.0,
     epochs: int = 600,
@@ -495,27 +500,27 @@ def run_pipeline(
         w.writerows(repro_rows)
 
     # ------------------------------------------------------------------ 6. Closed-Loop Validation on Full Plant
-    log("Running closed-loop validation (PI tracking, digital-twin prediction, grid sag, sensor noise) ...")
+    log(f"Running closed-loop validation (I_ref={i_ref:g} A step, PI tracking, digital-twin, grid sag, noise) ...")
     cl_res: Dict[str, Dict[str, object]] = {}
     for m in methods_all:
         Kp, Ki, phic = design_pi(roms[m]["num"], roms[m]["den"], fc_spec, pm_spec)
         rec: Dict[str, object] = dict(Kp=Kp, Ki=Ki, phic=phic)
 
         if m != "Full-order (oracle)" and roms[m]["stable"]:
-            tp, yp, _ = simulate_step(roms[m]["ss"], Kp, Ki)
+            tp, yp, _ = simulate_step(roms[m]["ss"], Kp, Ki, amp=i_ref)
             rec["pred_t"], rec["pred_y"] = tp, yp
-            rec["pred_metrics"] = step_metrics(tp, yp)
+            rec["pred_metrics"] = step_metrics(tp, yp, amp=i_ref)
         else:
             rec["pred_t"], rec["pred_y"] = None, None
 
-        tf, yf, uf = simulate_step(sysp, Kp, Ki)
+        tf, yf, uf = simulate_step(sysp, Kp, Ki, amp=i_ref)
         td, yd, ud, dm = simulate_disturbance(sysp, Bd_phys, Kp, Ki, v_sag=-10.0)
         nm = simulate_noise_rejection(sysp, Kp, Ki, sigma_n=0.02, seed=42)
         la_res = loop_analysis(sysp, Kp, Ki)
 
         rec.update(
             t=tf, y=yf, u=uf,
-            metrics=step_metrics(tf, yf),
+            metrics=step_metrics(tf, yf, amp=i_ref),
             loop=la_res,
             pred_rmse=closed_loop_prediction_error(rec["pred_y"], yf),
             dist_t=td, dist_y=yd, dist_u=ud, dist_metrics=dm,
@@ -655,6 +660,7 @@ def run_pipeline(
         sysp, roms["Proposed BT-RNN"]["ss"],
         cl_res["Full-order (oracle)"]["Kp"], cl_res["Full-order (oracle)"]["Ki"],
         cl_res["Proposed BT-RNN"]["Kp"], cl_res["Proposed BT-RNN"]["Ki"],
+        i_ref=i_ref,
     )
     log(
         f"  Speedup: full={speed_info['t_full_s']:.2f}s, BT-RNN(r={r})={speed_info['t_rom_s']:.2f}s "
@@ -700,6 +706,17 @@ def run_pipeline(
         w.writeheader()
         w.writerows(cl_table)
 
+    numF_exact_s, denF_exact_s = exact_full_plant_tf_scaled(P0)
+    _, tf_payload = build_report(
+        P0,
+        numF_exact_s,
+        denF_exact_s,
+        roms["Proposed BT-RNN"]["num"],
+        roms["Proposed BT-RNN"]["den"],
+        "Proposed BT-RNN (in-pipeline)",
+        sysp=sysp,
+    )
+
     summary = {
         "plant": "23rd-order Grid-Connected LCL Inverter + Cable Ladder + PWM Delay + Sensor Filter",
         "original_order": n_full,
@@ -710,6 +727,7 @@ def run_pipeline(
             "hankel_singular_values": hsv.tolist(),
             "bound_certifies": "standard Balanced Truncation ROM only; BT-RNN validated independently",
         },
+        "transfer_functions": tf_payload,
         "comparison_method_errors": method_errors,
         "bt_rnn_training": {
             "val_mse_zero": info["val_mse_zero"],
@@ -722,7 +740,13 @@ def run_pipeline(
         "open_loop_fidelity": fid,
         "realworld_stress_tests": stress_results,
         "reproducibility_5_seeds": repro_rows,
-        "closed_loop_spec": {"fc_Hz": fc_spec, "PM_deg": pm_spec, "grid_sag_V": -10.0, "sensor_noise_sigma_A": 0.02},
+        "closed_loop_spec": {
+            "i_ref_A": float(i_ref),
+            "fc_Hz": fc_spec,
+            "PM_deg": pm_spec,
+            "grid_sag_V": -10.0,
+            "sensor_noise_sigma_A": 0.02,
+        },
         "fom_vs_rom_design": fom_vs_rom_design,
         "weak_grid_summary": weak_grid_summary,
         "closed_loop_table": cl_table,
@@ -873,12 +897,16 @@ def run_pipeline(
             ax[2].plot(cl_res[m]["t"] * 1e3, cl_res[m]["u"], **mcol(m))
         else:
             ax[0].plot([], [], label=f"{m} (UNSTABLE)", **mcol(m))
-    ax[0].axhline(1.0, color="gray", lw=0.6)
-    ax[0].set(xlim=(0, 10), ylim=(0, 1.55), xlabel="Time [ms]", ylabel="Grid current [A]", title="Closed-Loop 1 A Reference Step (Full Plant)")
+    ax[0].axhline(i_ref, color="gray", lw=0.6)
+    ax[0].set(
+        xlim=(0, 10), ylim=(0, 1.55 * i_ref),
+        xlabel="Time [ms]", ylabel="Grid current [A]",
+        title=f"Closed-Loop {i_ref:g} A Reference Step (Full Plant)",
+    )
     ax[0].legend(fontsize=7)
     ax[1].axhline(0.0, color="gray", lw=0.6)
     ax[1].set(xlim=(0, 12), xlabel="Time [ms]", ylabel="Current deviation [A]", title="Grid-Voltage Sag Rejection (-10 V Step)")
-    ax[2].set(xlim=(0, 8), xlabel="Time [ms]", ylabel="Inverter voltage [V]", title="Controller Effort (1 A Step)")
+    ax[2].set(xlim=(0, 8), xlabel="Time [ms]", ylabel="Inverter voltage [V]", title=f"Controller Effort ({i_ref:g} A Step)")
     fig.savefig(out_dir / "06_closed_loop_and_disturbance.png")
     plt.close(fig)
 
@@ -890,10 +918,10 @@ def run_pipeline(
     for a_, m in zip(ax, active_rom_names):
         if cl_res[m]["pred_t"] is not None and np.all(np.isfinite(cl_res[m]["pred_y"])):
             a_.plot(cl_res[m]["pred_t"] * 1e3, cl_res[m]["pred_y"], "--", color=COL.get(m, "#555"), label="Predicted (ROM)")
-        if np.all(np.isfinite(cl_res[m]["y"])) and np.max(np.abs(cl_res[m]["y"])) < 20:
+        if np.all(np.isfinite(cl_res[m]["y"])) and np.max(np.abs(cl_res[m]["y"])) < 20.0 * i_ref:
             a_.plot(cl_res[m]["t"] * 1e3, cl_res[m]["y"], color=COL.get(m, "#555"), lw=2.0, label="Actual (Full Plant)")
         a_.plot(cl_res["Full-order (oracle)"]["t"] * 1e3, cl_res["Full-order (oracle)"]["y"], "k:", label="Oracle")
-        a_.set(xlim=(0, 8), ylim=(0, 1.6), xlabel="Time [ms]", title=f"{m}\n(RMSE={cl_res[m]['pred_rmse']:.3g})")
+        a_.set(xlim=(0, 8), ylim=(0, 1.6 * i_ref), xlabel="Time [ms]", title=f"{m}\n(RMSE={cl_res[m]['pred_rmse']:.3g} A)")
         a_.legend(fontsize=7)
     fig.suptitle("Digital-Twin Fidelity: ROM-Predicted vs Actual Full-Plant Closed Loop", fontweight="bold", y=1.05)
     fig.savefig(out_dir / "06b_predicted_vs_actual.png")
@@ -967,7 +995,7 @@ def run_pipeline(
     mat = dict(
         A_full=sysp[0], B_full=sysp[1], B_dist_full=Bd_phys, C_full=sysp[2], D_full=sysp[3],
         W0=W0, reduced_order=r, dc_gain=gain, hsv=hsv,
-        spec_fc_Hz=fc_spec, spec_PM_deg=pm_spec,
+        spec_I_ref_A=float(i_ref), spec_fc_Hz=fc_spec, spec_PM_deg=pm_spec,
         methods=np.array(methods_all, dtype=object),
     )
     for i, m in enumerate(methods_all):
@@ -988,7 +1016,7 @@ def run_pipeline(
     log(f"Completed in {time.time() - t0:.1f}s. All artifacts saved to: {out_dir.resolve()}")
     return dict(
         out_dir=out_dir, P0=P0, sysp=sysp, Bd_phys=Bd_phys, ss=ss, gain=gain,
-        n_full=n_full, hsv=hsv, r=r, order_report=order_report,
+        n_full=n_full, hsv=hsv, r=r, i_ref=i_ref, order_report=order_report,
         f_grid=f_grid, w_grid=w_grid, Gf=Gf, Gmax=Gmax, f_res_full=f_res_full,
         roms=roms, active_rom_names=active_rom_names, methods_all=methods_all,
         fid=fid, step_outputs=step_outputs, t_ol=t_ol, y_full_ol=y_full_ol,
@@ -1005,6 +1033,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--eps", type=float, default=0.025, help="BT H-infinity upper-bound tolerance [A/V]")
     p.add_argument("--min-order", type=int, default=2)
+    p.add_argument("--i-ref", type=float, default=DEFAULT_I_REF, help="Closed-loop reference current step [A] (default 25.0 A)")
     p.add_argument("--fc", type=float, default=250.0, help="Closed-loop target crossover [Hz]")
     p.add_argument("--pm", type=float, default=60.0, help="Closed-loop target phase margin [deg]")
     p.add_argument("--epochs", type=int, default=600)
@@ -1021,6 +1050,7 @@ if __name__ == "__main__":
         out_dir=args.out,
         eps=args.eps,
         min_order=args.min_order,
+        i_ref=args.i_ref,
         fc_spec=args.fc,
         pm_spec=args.pm,
         epochs=args.epochs,

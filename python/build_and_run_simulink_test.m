@@ -5,7 +5,7 @@
 % Real-world hardware effects included:
 %   - 10 kHz discrete digital controller sampling (Zero-Order Hold)
 %   - Inverter DC-bus modulation clamp (+/- 300 V)
-%   - 1 A reference step at t = 1 ms
+%   - Real-world 25 A reference current step at t = 1 ms (0.25 p.u. on 50 kVA / 400 V inverter)
 %   - -10 V sudden grid-voltage sag disturbance at t = 15 ms
 %   - Band-limited current-sensor ADC measurement noise
 %
@@ -52,7 +52,12 @@ D_2in  = zeros(size(C_full, 1), 2);
 % Hardware & testbench parameters
 Ts         = 1 / 10e3;   % 10 kHz digital sampling [s]
 V_dc_lim   = 300.0;      % Inverter DC-bus modulation clamp [V]
-t_step_ref = 0.001;      % 1 A current reference step at 1 ms
+if isfield(S, 'spec_I_ref_A')
+    I_ref = double(S.spec_I_ref_A);
+else
+    I_ref = 25.0;        % Real-world active-current step [A] (0.25 p.u. of 50 kVA / 400 V)
+end
+t_step_ref = 0.001;      % Current reference step at 1 ms
 t_sag      = 0.015;      % -10 V grid-voltage sag at 15 ms
 v_sag_amp  = -10.0;      % Grid voltage sag amplitude [V]
 noise_cov  = 1e-9;       % Sensor ADC noise power
@@ -82,7 +87,7 @@ set_param(mdl, ...
     'ReturnWorkspaceOutputs', 'on');
 
 add_block('simulink/Sources/Step', [mdl '/Ref_Step'], ...
-    'Time', num2str(t_step_ref), 'Before', '0', 'After', '10', ...
+    'Time', num2str(t_step_ref), 'Before', '0', 'After', num2str(I_ref), ...
     'Position', [40, 120, 75, 150]);
 
 add_block('simulink/Math Operations/Sum', [mdl '/Err_Sum'], ...
@@ -160,7 +165,7 @@ fprintf('Built and saved Simulink testbench: %s\n\n', slxPath);
 %% 2. Simulate Every Method's Blind PI Controller Through the Exact Same Nonlinear Testbench
 sim_rows = {};
 
-fprintf('Simulink Nonlinear Test (10 kHz ZOH + +/-%.0fV Sat + -10V Grid Sag + Noise):\n', V_dc_lim);
+fprintf('Simulink Nonlinear Test (I_ref=%.1f A, 10 kHz ZOH + +/-%.0fV Sat + -10V Grid Sag + Noise):\n', I_ref, V_dc_lim);
 fprintf('%-26s | %8s | %8s | %9s | %10s | %10s\n', ...
     'Method', 'Stable?', 'OS (%)', 'ts (ms)', 'SagPeak(A)', 'CtrlRMS(V)');
 fprintf('%s\n', repmat('-', 1, 88));
@@ -195,18 +200,18 @@ for i = 1:nMethods
         y  = ig.signals.values;
         u  = vi.signals.values;
 
-        is_ok = all(isfinite(y)) && max(abs(y)) < 50;
+        is_ok = all(isfinite(y)) && max(abs(y)) < 20 * I_ref;
         if is_ok
             step_w   = (t >= t_step_ref) & (t < t_sag);
             sag_w    = (t >= t_sag);
-            os_pct   = max(0, (max(y(step_w)) - 1.0) * 100);
-            out_idx  = find(step_w & abs(y - 1.0) > 0.02, 1, 'last');
+            os_pct   = max(0, (max(y(step_w)) - I_ref) / I_ref * 100);
+            out_idx  = find(step_w & abs(y - I_ref) > 0.02 * I_ref, 1, 'last');
             if isempty(out_idx)
                 ts_ms = 0;
             else
                 ts_ms = (t(out_idx) - t_step_ref) * 1e3;
             end
-            sag_peak = max(abs(y(sag_w) - 1.0));
+            sag_peak = max(abs(y(sag_w) - I_ref));
             u_rms    = sqrt(mean(u.^2));
 
             fprintf('%-26s | %8s | %7.2f%% | %8.2f | %9.3fA | %9.2fV\n', ...
@@ -234,11 +239,11 @@ for i = 1:nMethods
 end
 
 subplot(1, 2, 1);
-xline(t_step_ref * 1e3, ':k', '1A Step', 'HandleVisibility', 'off');
+xline(t_step_ref * 1e3, ':k', sprintf('%.0fA Step', I_ref), 'HandleVisibility', 'off');
 xline(t_sag * 1e3, ':r', '-10V Grid Sag', 'HandleVisibility', 'off');
 grid on; xlabel('Time [ms]'); ylabel('Grid Current i_g [A]');
-title('Simulink Real-World Test (10 kHz Digital + Saturation + Noise)');
-ylim([-0.5, 1.8]); legend('Location', 'best');
+title(sprintf('Simulink Real-World Test (%.0f A Step, 10 kHz Digital + Saturation + Noise)', I_ref));
+ylim([-0.2 * I_ref, 1.55 * I_ref]); legend('Location', 'best');
 
 subplot(1, 2, 2);
 xline(t_sag * 1e3, ':r', '-10V Grid Sag', 'HandleVisibility', 'off');

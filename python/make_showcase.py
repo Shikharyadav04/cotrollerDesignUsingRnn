@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from bt_rnn_core import tf_freqresp
-from controller_design import loop_analysis, simulate_step
+from controller_design import DEFAULT_I_REF, loop_analysis, simulate_step
 from lcl_plant import build_plant
 from run_all import DEFAULT_OUT, run_pipeline
 
@@ -141,6 +141,7 @@ def build_showcase(res_bundle: dict) -> None:
     plt.close(fig)
 
     # ---- E: Downstream Closed-Loop Validation (Step + Grid-Voltage Sag)
+    i_ref = float(res_bundle.get("i_ref", DEFAULT_I_REF))
     ctrl = {
         "Oracle (Full-order design)": (cl_res["Full-order (oracle)"], NAVY, "-"),
         f"BT-RNN design (r={r}, first shot)": (cl_res[m], RED, "--"),
@@ -150,12 +151,12 @@ def build_showcase(res_bundle: dict) -> None:
         ax[0, 0].plot(rec["t"] * 1e3, rec["y"], c=c, ls=ls, lw=2.2, label=label)
         ax[0, 1].plot(rec["dist_t"] * 1e3, rec["dist_y"], c=c, ls=ls, lw=2.2, label=label)
         ax[1, 0].plot(rec["t"] * 1e3, rec["u"], c=c, ls=ls, lw=2.2)
-        ax[1, 1].semilogy(rec["t"][1:] * 1e3, np.abs(1.0 - rec["y"][1:]) + 1e-6, c=c, ls=ls, lw=2.0)
-    ax[0, 0].set(xlim=(0, 10), ylabel="Grid current [A]", title="1 A Reference Step on Full 23rd-Order Plant")
+        ax[1, 1].semilogy(rec["t"][1:] * 1e3, np.abs(i_ref - rec["y"][1:]) + 1e-6 * i_ref, c=c, ls=ls, lw=2.0)
+    ax[0, 0].set(xlim=(0, 10), ylabel="Grid current [A]", title=f"{i_ref:g} A Reference Step on Full 23rd-Order Plant")
     ax[0, 0].legend(loc="lower right", fontsize=9)
     ax[0, 1].set(xlim=(0, 12), ylabel="Current deviation [A]", title="Grid-Voltage Sag Disturbance (-10 V Step)")
-    ax[1, 0].set(xlim=(0, 6), ylabel="Inverter voltage [V]", title="Controller Effort (1 A Step)")
-    ax[1, 1].set(xlim=(0, 12), ylim=(1e-4, 2), ylabel="|1 - i| [A]", title="Tracking Error (Log Scale)")
+    ax[1, 0].set(xlim=(0, 6), ylabel="Inverter voltage [V]", title=f"Controller Effort ({i_ref:g} A Step)")
+    ax[1, 1].set(xlim=(0, 12), ylim=(1e-4 * i_ref, 2 * i_ref), ylabel=f"|{i_ref:g} - i| [A]", title="Tracking Error (Log Scale)")
     for a in ax.flat:
         a.set_xlabel("Time [ms]")
     fig.savefig(out / "E_closed_loop_and_disturbance.png")
@@ -168,9 +169,9 @@ def build_showcase(res_bundle: dict) -> None:
     for a, Lg, nm in zip(ax, Lgs, names):
         sp = build_plant(replace(res_bundle["P0"], Lg=Lg))
         for label, (rec, c, ls) in ctrl.items():
-            t_, y_, _ = simulate_step(sp, rec["Kp"], rec["Ki"], T=0.03)
+            t_, y_, _ = simulate_step(sp, rec["Kp"], rec["Ki"], T=0.03, amp=i_ref)
             a.plot(t_ * 1e3, y_, c=c, ls=ls, lw=2.1, label=label)
-        a.set(title=nm, xlim=(0, 12), ylim=(0, 1.5), xlabel="Time [ms]")
+        a.set(title=nm, xlim=(0, 12), ylim=(0, 1.5 * i_ref), xlabel="Time [ms]")
     ax[0].set_ylabel("Grid current [A]")
     ax[0].legend(fontsize=8, loc="lower right")
     fig.suptitle("Weak-Grid Robustness Without Retuning", fontweight="bold", y=1.04)
@@ -195,6 +196,7 @@ def build_showcase(res_bundle: dict) -> None:
     showcase_nums = {
         "n_full": n_full,
         "r": r,
+        "i_ref_A": i_ref,
         "dc_gain": res_bundle["gain"],
         "bt_rnn_open_loop": fid[m],
         "bt_open_loop": fid["Balanced Truncation (BT)"],
@@ -229,8 +231,9 @@ def build_showcase(res_bundle: dict) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build method-first BT-RNN showcase gallery")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--i-ref", type=float, default=DEFAULT_I_REF)
     parser.add_argument("--skip-sweeps", action="store_true")
     parser.add_argument("--cpu", action="store_true")
     args = parser.parse_args()
-    bundle = run_pipeline(out_dir=args.out, skip_sweeps=args.skip_sweeps, cpu=args.cpu)
+    bundle = run_pipeline(out_dir=args.out, i_ref=args.i_ref, skip_sweeps=args.skip_sweeps, cpu=args.cpu)
     build_showcase(bundle)
