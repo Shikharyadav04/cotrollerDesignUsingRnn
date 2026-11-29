@@ -8,7 +8,7 @@ import io
 import json
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.lib import colors
@@ -41,7 +41,7 @@ BG_BLUE = colors.HexColor("#eff6ff")
 BORDER = colors.HexColor("#cbd5e1")
 
 
-def load_project_data() -> Dict[str, object]:
+def load_project_data() -> Dict[str, Any]:
     """Load live JSON and CSV artifacts from results/ so PDFs never show stale values."""
     summary = json.loads((RESULTS / "summary.json").read_text(encoding="utf-8"))
     tf_json = (

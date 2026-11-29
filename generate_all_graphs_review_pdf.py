@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, Dict, List
 
 import numpy as np
 from reportlab.lib.pagesizes import letter
@@ -42,7 +42,7 @@ from pdf_report_common import (
 PDF_PATH = ROOT / "BT_RNN_All_Graphs_Review_and_Viva_Audit.pdf"
 
 
-def _compute_bw_limit_rows() -> List[List[str]]:
+def _compute_bw_limit_rows() -> List[Dict[str, Any]]:
     """Run deterministic closed-loop margin checks from 250 Hz up to 800 Hz."""
     py_dir = str(ROOT / "python")
     if py_dir not in sys.path:

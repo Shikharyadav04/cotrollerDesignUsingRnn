@@ -1,0 +1,7 @@
+{
+  "extraPaths": [
+    ".",
+    "python"
+  ],
+  "typeCheckingMode": "basic"
+}

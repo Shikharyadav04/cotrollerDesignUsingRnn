@@ -22,7 +22,7 @@ import time
 import warnings
 from dataclasses import replace
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -260,8 +260,8 @@ def _method_slug(name: str) -> str:
 def _plot_digital_twin_panel(
     ax,
     m: str,
-    rec: Dict[str, object],
-    oracle_rec: Dict[str, object],
+    rec: Dict[str, Any],
+    oracle_rec: Dict[str, Any],
     i_ref: float,
     *,
     legend_fs: float = 7.0,
@@ -272,7 +272,7 @@ def _plot_digital_twin_panel(
     if np.all(np.isfinite(rec["y"])) and np.max(np.abs(rec["y"])) < 20.0 * i_ref:
         ax.plot(rec["t"] * 1e3, rec["y"], color=COL.get(m, "#555"), lw=2.0, label="Actual (Full Plant)")
     ax.plot(oracle_rec["t"] * 1e3, oracle_rec["y"], "k:", label="Oracle")
-    kw = dict(xlim=(0, 8), ylim=(0, 1.6 * i_ref), xlabel="Time [ms]", title=f"{m}\n(RMSE={rec['pred_rmse']:.3g} A)")
+    kw: Dict[str, Any] = dict(xlim=(0, 8), ylim=(0, 1.6 * i_ref), xlabel="Time [ms]", title=f"{m}\n(RMSE={rec['pred_rmse']:.3g} A)")
     if show_ylabel:
         kw["ylabel"] = "Grid current [A]"
     ax.set(**kw)
@@ -280,7 +280,7 @@ def _plot_digital_twin_panel(
 
 
 def save_digital_twin_figure(
-    cl_res: Dict[str, Dict[str, object]],
+    cl_res: Dict[str, Dict[str, Any]],
     active_rom_names: List[str],
     i_ref: float,
     out_dir: Path,
@@ -562,10 +562,10 @@ def run_pipeline(
 
     # ------------------------------------------------------------------ 6. Closed-Loop Validation on Full Plant
     log(f"Running closed-loop validation (I_ref={i_ref:g} A step, PI tracking, digital-twin, grid sag, noise) ...")
-    cl_res: Dict[str, Dict[str, object]] = {}
+    cl_res: Dict[str, Dict[str, Any]] = {}
     for m in methods_all:
         Kp, Ki, phic = design_pi(roms[m]["num"], roms[m]["den"], fc_spec, pm_spec)
-        rec: Dict[str, object] = dict(Kp=Kp, Ki=Ki, phic=phic)
+        rec: Dict[str, Any] = dict(Kp=Kp, Ki=Ki, phic=phic)
 
         if m != "Full-order (oracle)" and roms[m]["stable"]:
             tp, yp, _ = simulate_step(roms[m]["ss"], Kp, Ki, amp=i_ref)
