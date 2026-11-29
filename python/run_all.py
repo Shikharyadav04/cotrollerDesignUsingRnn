@@ -253,6 +253,67 @@ def save_paper_response_figures(
             w.writerow([t[k], y_full[k]] + [valid_outputs[n][k] for n in names] + [errors[n][k] for n in names])
 
 
+def _method_slug(name: str) -> str:
+    return "_".join("".join(ch.lower() if ch.isalnum() else " " for ch in name).split())
+
+
+def _plot_digital_twin_panel(
+    ax,
+    m: str,
+    rec: Dict[str, object],
+    oracle_rec: Dict[str, object],
+    i_ref: float,
+    *,
+    legend_fs: float = 7.0,
+    show_ylabel: bool = False,
+) -> None:
+    if rec["pred_t"] is not None and np.all(np.isfinite(rec["pred_y"])):
+        ax.plot(rec["pred_t"] * 1e3, rec["pred_y"], "--", color=COL.get(m, "#555"), label="Predicted (ROM)")
+    if np.all(np.isfinite(rec["y"])) and np.max(np.abs(rec["y"])) < 20.0 * i_ref:
+        ax.plot(rec["t"] * 1e3, rec["y"], color=COL.get(m, "#555"), lw=2.0, label="Actual (Full Plant)")
+    ax.plot(oracle_rec["t"] * 1e3, oracle_rec["y"], "k:", label="Oracle")
+    kw = dict(xlim=(0, 8), ylim=(0, 1.6 * i_ref), xlabel="Time [ms]", title=f"{m}\n(RMSE={rec['pred_rmse']:.3g} A)")
+    if show_ylabel:
+        kw["ylabel"] = "Grid current [A]"
+    ax.set(**kw)
+    ax.legend(fontsize=legend_fs)
+
+
+def save_digital_twin_figure(
+    cl_res: Dict[str, Dict[str, object]],
+    active_rom_names: List[str],
+    i_ref: float,
+    out_dir: Path,
+) -> List[Path]:
+    """Save 06b_predicted_vs_actual.{png,pdf} and one vector PDF per finite ROM method."""
+    out_dir = Path(out_dir)
+    dt_rom_names = [m for m in active_rom_names if m != "Routh stability method"]
+    n_rom_plots = len(dt_rom_names)
+    oracle_rec = cl_res["Full-order (oracle)"]
+
+    with plt.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42}):
+        fig, ax = plt.subplots(1, n_rom_plots, figsize=(4.2 * n_rom_plots, 4.0), sharey=True)
+        if n_rom_plots == 1:
+            ax = [ax]
+        for a_, m in zip(ax, dt_rom_names):
+            _plot_digital_twin_panel(a_, m, cl_res[m], oracle_rec, i_ref, legend_fs=7.0, show_ylabel=False)
+        fig.savefig(out_dir / "06b_predicted_vs_actual.png")
+        fig.savefig(out_dir / "06b_predicted_vs_actual.pdf")
+        plt.close(fig)
+
+        panel_dir = out_dir / "digital_twin_panels"
+        panel_dir.mkdir(parents=True, exist_ok=True)
+        exported: List[Path] = [out_dir / "06b_predicted_vs_actual.png", out_dir / "06b_predicted_vs_actual.pdf"]
+        for m in dt_rom_names:
+            fig_i, ax_i = plt.subplots(figsize=(4.6, 3.6))
+            _plot_digital_twin_panel(ax_i, m, cl_res[m], oracle_rec, i_ref, legend_fs=8.0, show_ylabel=True)
+            pdf_path = panel_dir / f"06b_digital_twin_{_method_slug(m)}.pdf"
+            fig_i.savefig(pdf_path)
+            plt.close(fig_i)
+            exported.append(pdf_path)
+    return exported
+
+
 def _batch_hil_speedup(
     sys_full, sys_rom, Kp_f, Ki_f, Kp_r, Ki_r, i_ref: float = DEFAULT_I_REF, B=2000, T=2000, dt=5e-6, reps=3
 ):
@@ -911,21 +972,7 @@ def run_pipeline(
     plt.close(fig)
 
     # 06b: Digital-Twin Fidelity (Predicted vs Actual Closed Loop)
-    n_rom_plots = len(active_rom_names)
-    fig, ax = plt.subplots(1, n_rom_plots, figsize=(4.2 * n_rom_plots, 4.0), sharey=True)
-    if n_rom_plots == 1:
-        ax = [ax]
-    for a_, m in zip(ax, active_rom_names):
-        if cl_res[m]["pred_t"] is not None and np.all(np.isfinite(cl_res[m]["pred_y"])):
-            a_.plot(cl_res[m]["pred_t"] * 1e3, cl_res[m]["pred_y"], "--", color=COL.get(m, "#555"), label="Predicted (ROM)")
-        if np.all(np.isfinite(cl_res[m]["y"])) and np.max(np.abs(cl_res[m]["y"])) < 20.0 * i_ref:
-            a_.plot(cl_res[m]["t"] * 1e3, cl_res[m]["y"], color=COL.get(m, "#555"), lw=2.0, label="Actual (Full Plant)")
-        a_.plot(cl_res["Full-order (oracle)"]["t"] * 1e3, cl_res["Full-order (oracle)"]["y"], "k:", label="Oracle")
-        a_.set(xlim=(0, 8), ylim=(0, 1.6 * i_ref), xlabel="Time [ms]", title=f"{m}\n(RMSE={cl_res[m]['pred_rmse']:.3g} A)")
-        a_.legend(fontsize=7)
-    fig.suptitle("Digital-Twin Fidelity: ROM-Predicted vs Actual Full-Plant Closed Loop", fontweight="bold", y=1.05)
-    fig.savefig(out_dir / "06b_predicted_vs_actual.png")
-    plt.close(fig)
+    save_digital_twin_figure(cl_res, active_rom_names, i_ref, out_dir)
 
     # 07: Loop Margins & Sensitivity
     fig, ax = plt.subplots(1, 3, figsize=(17, 4.6))

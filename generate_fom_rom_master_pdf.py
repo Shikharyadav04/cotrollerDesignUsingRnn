@@ -170,7 +170,7 @@ def build_pdf() -> None:
     add_figure(
         story,
         RESULTS / "06b_predicted_vs_actual.png",
-        f"Figure 2.2: Digital-twin fidelity at {i_ref:g} A: ROM-predicted vs. actual 23-state closed-loop response (BT-RNN achieves lowest RMSE = {rnn_cl['cl_pred_RMSE']:.3f} A vs. Routh stability 2.99e+09 A).",
+        f"Figure 2.2: Digital-twin fidelity at {i_ref:g} A: ROM-predicted vs. actual 23-state closed-loop response (BT-RNN achieves lowest RMSE = {rnn_cl['cl_pred_RMSE']:.3f} A; Routh stability omitted from plot due to 2.99e+09 A divergence).",
         st,
         max_height=180,
     )

@@ -435,11 +435,11 @@ def build_pdf() -> None:
         story, st,
         title="Figure 14: results/06b_predicted_vs_actual.png — Digital-Twin Prediction Parity (25 A)",
         img_path=RESULTS / "06b_predicted_vs_actual.png",
-        what_shows="Each ROM's OWN predicted 25 A closed-loop curve (dashed) vs actual 23-state full-plant closed-loop trajectory (solid) and Oracle (black dotted).",
+        what_shows="Each of the 5 finite ROMs' OWN predicted 25 A closed-loop curve (dashed) vs actual 23-state full-plant trajectory (solid) and Oracle (black dotted); Routh stability omitted cleanly due to its 2.99e9 A blow-up.",
         significance="Crucial test for using the 5-state model as an online digital twin, state observer, or MPC internal model.",
-        result_analysis=f"<b>BT-RNN achieves the lowest RMSE of all 6 ROMs: {rnn_cl['cl_pred_RMSE']:.3f} A (1.17%)</b> vs BT {bt_cl['cl_pred_RMSE']:.3f} A, Gain-BT 0.365 A, Routh Approx 0.645 A, and <b>Routh Stability exploding to 2.99&times;10<sup>9</sup> A!</b>",
+        result_analysis=f"<b>BT-RNN achieves the lowest RMSE of all 6 ROMs: {rnn_cl['cl_pred_RMSE']:.3f} A (1.17%)</b> vs BT {bt_cl['cl_pred_RMSE']:.3f} A, Gain-BT 0.365 A, Stability Eq 0.380 A, and Routh Approx 0.645 A (while Routh Stability diverges off-chart at 2.99&times;10<sup>9</sup> A in Table 2).",
         verdict_badge="STRONGEST PROOF IN PROJECT",
-        verdict_text="Knockout figure for viva! Immediately disproves naive Routh methods (either missing resonance at 0.645 A or diverging at 2.99e9 A) and proves BT-RNN beats BT cleanly.",
+        verdict_text="Clean 5-panel figure without visual clutter! Proves BT-RNN beats BT and Routh Approximation cleanly while referencing Table 2 for Routh Stability's 2.99e9 A divergence.",
         max_height=135,
     )
 

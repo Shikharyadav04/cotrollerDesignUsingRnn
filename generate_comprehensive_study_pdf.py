@@ -203,7 +203,7 @@ def build_pdf() -> None:
     add_figure(
         story,
         RESULTS / "06b_predicted_vs_actual.png",
-        f"Figure 3.2: Closed-loop digital-twin prediction accuracy at {i_ref:g} A: BT-RNN achieves the lowest RMSE ({rnn_cl['cl_pred_RMSE']:.3f} A vs. BT {cl_map['Balanced Truncation (BT)']['cl_pred_RMSE']:.3f} A and Routh stability {cl_map['Routh stability method']['cl_pred_RMSE']:.2e} A).",
+        f"Figure 3.2: Closed-loop digital-twin prediction accuracy at {i_ref:g} A: BT-RNN achieves the lowest RMSE ({rnn_cl['cl_pred_RMSE']:.3f} A vs. BT {cl_map['Balanced Truncation (BT)']['cl_pred_RMSE']:.3f} A; Routh stability omitted from plot due to {cl_map['Routh stability method']['cl_pred_RMSE']:.2e} A divergence).",
         st,
         max_height=155,
     )
